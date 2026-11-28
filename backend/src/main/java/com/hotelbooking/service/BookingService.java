@@ -300,6 +300,7 @@ private BookingConfirmationNotificationPersistenceService
         before.setTotalPrice(booking.getTotalPrice());
 
         // Cap nhat trang thai moi
+        validateTransition(booking.getStatus(), newStatus);
         booking.setStatus(newStatus);
 
         if (reason != null && !reason.isBlank()) {
@@ -333,6 +334,8 @@ private BookingConfirmationNotificationPersistenceService
 
     
     // FR-93: Cap nhat trang thai theo bookingId va luu thong bao
+
+    // FR-93: Cap nhat trang thai theo bookingId va luu thong bao
     @Transactional
     public Booking updateStatusByBookingId(
             String bookingId,
@@ -347,7 +350,6 @@ private BookingConfirmationNotificationPersistenceService
             );
         }
 
-        // Luu thong tin truoc khi thay doi
         Booking before = new Booking();
         before.setBookingId(booking.getBookingId());
         before.setStatus(booking.getStatus());
@@ -356,7 +358,7 @@ private BookingConfirmationNotificationPersistenceService
         before.setRoomType(booking.getRoomType());
         before.setTotalPrice(booking.getTotalPrice());
 
-        // Cap nhat trang thai moi
+        validateTransition(booking.getStatus(), newStatus);
         booking.setStatus(newStatus);
 
         if (reason != null && !reason.isBlank()) {
@@ -365,19 +367,15 @@ private BookingConfirmationNotificationPersistenceService
 
         Booking saved = bookingRepository.save(booking);
 
-        // Chi luu thong bao khi trang thai thuc su thay doi
         if (bookingChangePersistenceService != null
                 && !java.util.Objects.equals(
                         before.getStatus(),
                         saved.getStatus())) {
 
             if ("CANCELLED".equalsIgnoreCase(saved.getStatus())) {
-
                 bookingChangePersistenceService
                         .saveBookingCancellationNotification(saved);
-
             } else {
-
                 bookingChangePersistenceService
                         .saveBookingUpdateNotification(before, saved);
             }
@@ -391,21 +389,40 @@ private BookingConfirmationNotificationPersistenceService
         return saved;
     }
 
+    public List<Booking> searchStaffBookings(
+            String keyword, Long hotelId, String status) {
 
-    public List<Booking> searchStaffBookings(String keyword, Long hotelId, String status) {
-        return bookingRepository.searchStaffBookings(keyword, hotelId, status);
+        return bookingRepository.searchStaffBookings(
+                keyword, hotelId, status
+        );
     }
-}
-private void validateTransition(String currentStatus, String newStatus) {
-        if (currentStatus == null || newStatus == null) return;
-        if (Booking.BookingStatus.COMPLETED.equals(currentStatus) && !Booking.BookingStatus.COMPLETED.equals(newStatus)) {
-            throw new IllegalStateException("Đơn đã hoàn tất (COMPLETED) không thể chuyển sang trạng thái khác.");
+
+    private void validateTransition(
+            String currentStatus, String newStatus) {
+
+        if (currentStatus == null || newStatus == null) {
+            return;
         }
-        if (Booking.BookingStatus.CANCELLED.equals(currentStatus) && !Booking.BookingStatus.CANCELLED.equals(newStatus)) {
-            throw new IllegalStateException("Đơn đã hủy (CANCELLED) không thể khôi phục trực tiếp.");
+
+        if (Booking.BookingStatus.COMPLETED.equals(currentStatus)
+                && !Booking.BookingStatus.COMPLETED.equals(newStatus)) {
+            throw new IllegalStateException(
+                    "Đơn đã hoàn tất không thể chuyển sang trạng thái khác."
+            );
         }
+
+        if (Booking.BookingStatus.CANCELLED.equals(currentStatus)
+                && !Booking.BookingStatus.CANCELLED.equals(newStatus)) {
+            throw new IllegalStateException(
+                    "Đơn đã hủy không thể khôi phục trực tiếp."
+            );
+        }
+
         if (Booking.BookingStatus.CHECKED_IN.equals(currentStatus)
                 && Booking.BookingStatus.PENDING.equals(newStatus)) {
-            throw new IllegalStateException("Đơn đã nhận phòng (CHECKED_IN) không thể quay về PENDING.");
+            throw new IllegalStateException(
+                    "Đơn đã nhận phòng không thể quay về PENDING."
+            );
         }
     }
+}
