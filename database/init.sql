@@ -6,6 +6,9 @@
 -- \connect hotel_booking_db
 
 -- Clean up existing tables if necessary
+DROP TABLE IF EXISTS password_reset_tokens CASCADE;
+DROP TABLE IF EXISTS customer_notifications CASCADE;
+DROP TABLE IF EXISTS faqs CASCADE;
 DROP TABLE IF EXISTS support_requests CASCADE;
 DROP TABLE IF EXISTS payments CASCADE;
 DROP TABLE IF EXISTS promotions CASCADE;
@@ -27,8 +30,18 @@ CREATE TABLE users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     phone VARCHAR(20),
-    role VARCHAR(20) DEFAULT 'USER' CHECK (role IN ('USER', 'STAFF', 'MANAGER', 'ADMIN')),
+    role VARCHAR(20) DEFAULT 'USER' CHECK (role IN ('USER', 'CUSTOMER', 'STAFF', 'MANAGER', 'ADMIN')),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Bảng Password Reset Tokens [FR-4, FR-5]
+CREATE TABLE password_reset_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(128) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -113,6 +126,10 @@ CREATE TABLE bookings (
     check_in DATE NOT NULL,
     check_out DATE NOT NULL,
     room_type VARCHAR(100) NOT NULL,
+    room_count INTEGER NOT NULL DEFAULT 1 CHECK (room_count > 0),
+    addons_fee BIGINT NOT NULL DEFAULT 0 CHECK (addons_fee >= 0),
+    addons_json TEXT,
+    idempotency_key VARCHAR(100) UNIQUE,
     total_price BIGINT NOT NULL CHECK (total_price >= 0),
     status VARCHAR(30) DEFAULT 'CONFIRMED' CHECK (status IN ('CONFIRMED', 'CANCELLED', 'CHECKED_IN', 'COMPLETED', 'PENDING')),
     adults INTEGER DEFAULT 2,
@@ -145,7 +162,8 @@ CREATE TABLE reviews (
 CREATE TABLE payments (
     id BIGSERIAL PRIMARY KEY,
     transaction_id VARCHAR(64) UNIQUE NOT NULL,
-    booking_id VARCHAR(50) NOT NULL,
+    booking_id VARCHAR(50) NOT NULL REFERENCES bookings(booking_id) ON DELETE CASCADE,
+    idempotency_key VARCHAR(100) UNIQUE,
     amount BIGINT NOT NULL CHECK (amount >= 0),
     payment_method VARCHAR(50) NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'SUCCESS',
@@ -155,17 +173,39 @@ CREATE TABLE payments (
     refunded_at TIMESTAMP WITH TIME ZONE
 );
 
--- Bảng Support Requests (Yêu cầu hỗ trợ khách hàng) [FR-94-96]
+-- Bảng Support Requests (Yêu cầu hỗ trợ khách hàng) [FR-94-95]
 CREATE TABLE support_requests (
     id BIGSERIAL PRIMARY KEY,
     customer_name VARCHAR(150) NOT NULL,
     customer_email VARCHAR(255) NOT NULL,
     subject VARCHAR(200) NOT NULL,
     message TEXT NOT NULL,
-    status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'RESOLVED')),
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'IN_PROGRESS', 'RESOLVED')),
     response_message TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     resolved_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Bảng Customer Notifications (Thông báo khách hàng) [FR-91-93]
+CREATE TABLE customer_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    booking_id VARCHAR(64) NOT NULL,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    recipient_email VARCHAR(255),
+    type VARCHAR(50) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Bảng FAQs (Câu hỏi thường gặp) [FR-96]
+CREATE TABLE faqs (
+    id BIGSERIAL PRIMARY KEY,
+    question VARCHAR(500) NOT NULL,
+    answer TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ==============================================================================
@@ -173,18 +213,24 @@ CREATE TABLE support_requests (
 -- ==============================================================================
 CREATE INDEX idx_hotels_city ON hotels(city);
 CREATE INDEX idx_hotels_name ON hotels(name);
+CREATE INDEX idx_hotels_active ON hotels(active);
 CREATE INDEX idx_rooms_hotel_id ON rooms(hotel_id);
+CREATE INDEX idx_rooms_active_status ON rooms(hotel_id, is_active, status);
 CREATE INDEX idx_bookings_hotel_id ON bookings(hotel_id);
 CREATE INDEX idx_bookings_dates ON bookings(hotel_id, check_in, check_out);
+CREATE INDEX idx_bookings_status ON bookings(status);
 CREATE INDEX idx_bookings_guest_email ON bookings(guest_email);
 CREATE INDEX idx_bookings_user_id ON bookings(user_id);
 CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_reset_tokens_user ON password_reset_tokens(user_id, used, expires_at);
 CREATE INDEX idx_reviews_hotel_status ON reviews(hotel_id, status, created_at DESC);
 CREATE INDEX idx_reviews_user ON reviews(user_uuid);
 CREATE INDEX idx_promotions_code ON promotions(code);
 CREATE INDEX idx_payments_booking_id ON payments(booking_id);
 CREATE INDEX idx_payments_transaction_id ON payments(transaction_id);
 CREATE INDEX idx_support_requests_status ON support_requests(status);
+CREATE INDEX idx_notifications_user_created ON customer_notifications(user_id, created_at DESC);
+CREATE INDEX idx_faqs_created ON faqs(created_at DESC);
 
 -- ==============================================================================
 -- 3. SEED DATA
@@ -212,9 +258,9 @@ SELECT setval('rooms_id_seq', (SELECT MAX(id) FROM rooms));
 
 -- 3.3 Người dùng mẫu (Mật khẩu 'Password@123' dạng sha256)
 INSERT INTO users (id, user_uuid, name, email, password_hash, phone, role, is_active) VALUES
-(1, 'usr_admin_001', 'Hệ Thống Quản Trị', 'admin@hotelbooking.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', '0909999999', 'ADMIN', true),
-(2, 'usr_guest_002', 'Nguyễn Văn An', 'nguyenvanan@gmail.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', '0901234567', 'USER', true),
-(3, 'usr_staff_003', 'Trần Thị Lễ Tân', 'staff@hotelbooking.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', '0908888888', 'STAFF', true);
+(1, 'usr_admin_001', 'Hệ Thống Quản Trị', 'admin@hotelbooking.com', 'ff7bd97b1a7789ddd2775122fd6817f3173672da9f802ceec57f284325bf589f', '0909999999', 'ADMIN', true),
+(2, 'usr_guest_002', 'Nguyễn Văn An', 'nguyenvanan@gmail.com', 'ff7bd97b1a7789ddd2775122fd6817f3173672da9f802ceec57f284325bf589f', '0901234567', 'USER', true),
+(3, 'usr_staff_003', 'Trần Thị Lễ Tân', 'staff@hotelbooking.com', 'ff7bd97b1a7789ddd2775122fd6817f3173672da9f802ceec57f284325bf589f', '0908888888', 'STAFF', true);
 
 SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 
@@ -246,3 +292,9 @@ INSERT INTO reviews (hotel_id, booking_id, user_uuid, author_name, rating, comme
 -- 3.8 Yêu cầu hỗ trợ mẫu [FR-94]
 INSERT INTO support_requests (customer_name, customer_email, subject, message, status) VALUES
 ('Nguyễn Văn An', 'nguyenvanan@gmail.com', 'Yêu cầu phòng tầng cao view biển', 'Tôi đã đặt đơn HB-821934, mong khách sạn hỗ trợ sắp xếp phòng ở tầng 15 trở lên. Cảm ơn!', 'PENDING');
+
+-- 3.9 Câu hỏi thường gặp (FAQ) mẫu [FR-96]
+INSERT INTO faqs (question, answer) VALUES
+('Thời gian nhận phòng và trả phòng quy định như thế nào?', 'Thời gian nhận phòng tiêu chuẩn là từ 14:00 và thời gian trả phòng là trước 12:00 trưa hôm sau.'),
+('Chính sách hủy phòng và hoàn tiền ra sao?', 'Quý khách được miễn phí hủy phòng trước 48 giờ so với thời điểm nhận phòng. Hủy trong 24h-48h phụ thu 50%, hủy trong vòng 24h không hoàn tiền.'),
+('Các phương thức thanh toán được hỗ trợ?', 'HESTORA hỗ trợ thanh toán qua VNPay QR, thẻ tín dụng/ghi nợ quốc tế và thanh toán trực tiếp tại quầy lễ tân khi nhận phòng.');

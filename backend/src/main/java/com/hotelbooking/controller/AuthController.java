@@ -42,9 +42,10 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // FR-5: Đăng xuất
+    // FR-3: Đăng xuất và thu hồi token
     @PostMapping("/logout")
     public ResponseEntity<?> logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        authService.logout(authorization);
         return ResponseEntity.ok(Map.of("success", true, "message", "Đăng xuất thành công."));
     }
 
@@ -101,16 +102,36 @@ public class AuthController {
                   : ResponseEntity.badRequest().body(Map.of("success", false, "message", "Mật khẩu cũ không chính xác hoặc mật khẩu mới chưa đủ độ dài (tối thiểu 6 ký tự)."));
     }
 
-    // FR-9: Quên mật khẩu
+    // FR-4: Yêu cầu quên mật khẩu (tạo OTP có thời hạn, không lộ mật khẩu / không đổi trực tiếp)
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> body) {
-        String email = body.get("email");
-        String newPass = body.get("newPassword");
-        if (newPass == null || newPass.isBlank()) {
-            newPass = "Password@" + (1000 + (int)(Math.random() * 9000));
+        String email = body != null ? body.get("email") : null;
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Vui lòng nhập địa chỉ email."));
         }
-        boolean ok = authService.resetPassword(email, newPass);
-        return ok ? ResponseEntity.ok(Map.of("success", true, "message", "Mật khẩu tạm thời đã được đặt lại thành công: " + newPass))
-                  : ResponseEntity.badRequest().body(Map.of("success", false, "message", "Email không tồn tại trong hệ thống."));
+        authService.requestPasswordReset(email);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Nếu email tồn tại trong hệ thống, mã xác nhận đặt lại mật khẩu đã được tạo (hiệu lực 15 phút)."
+        ));
+    }
+
+    // FR-5: Đặt lại mật khẩu bằng mã xác nhận (OTP/Token)
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
+        if (body == null) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Thiếu thông tin đặt lại mật khẩu."));
+        }
+        String email = body.get("email");
+        String token = body.get("token");
+        String newPassword = body.get("newPassword");
+        boolean ok = authService.confirmPasswordReset(email, token, newPassword);
+        if (!ok) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Mã xác nhận không hợp lệ, đã hết hạn hoặc mật khẩu mới chưa đủ 6 ký tự."
+            ));
+        }
+        return ResponseEntity.ok(Map.of("success", true, "message", "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại."));
     }
 }
