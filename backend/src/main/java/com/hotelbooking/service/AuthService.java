@@ -70,8 +70,7 @@ public class AuthService {
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        Optional<User> found =
-                userRepository.findByEmail(email);
+        Optional<User> found = userRepository.findByEmail(email);
 
         if (found.isEmpty()) {
             return denied();
@@ -92,8 +91,7 @@ public class AuthService {
 
         if (passwords.needsUpgrade(user.getPasswordHash())) {
             user.setPasswordHash(
-                passwords.hash(request.getPassword())
-            );
+                    passwords.hash(request.getPassword()));
             userRepository.save(user);
         }
 
@@ -118,7 +116,7 @@ public class AuthService {
             return denied("Địa chỉ email chưa đúng định dạng.");
         }
         if (userRepository.existsByEmail(email)) {
-            return denied("Email này đã có tài khoản. Hãy chuyển sang tab Đăng nhập.");
+            return denied("Email này đã có tài khoản. Hãy đăng nhập hoặc chọn Quên mật khẩu.");
         }
 
         String name = request.getName();
@@ -129,22 +127,21 @@ public class AuthService {
 
         String uuid = "usr_"
                 + UUID.randomUUID()
-                    .toString()
-                    .replace("-", "")
-                    .substring(0, 16);
+                        .toString()
+                        .replace("-", "")
+                        .substring(0, 16);
 
         String phone = (request.getPhone() != null && !request.getPhone().isBlank())
                 ? request.getPhone().trim()
                 : null;
 
         User user = new User(
-            uuid,
-            name.trim(),
-            email,
-            passwords.hash(request.getPassword()),
-            phone,
-            "USER"
-        );
+                uuid,
+                name.trim(),
+                email,
+                passwords.hash(request.getPassword()),
+                phone,
+                "USER");
 
         userRepository.save(user);
 
@@ -188,7 +185,8 @@ public class AuthService {
         return tokens.revoke(authorization);
     }
 
-    // FR-4: Tạo mã OTP đặt lại mật khẩu an toàn (không tự ý đổi mật khẩu, không trả mật khẩu qua HTTP)
+    // FR-4: Tạo mã OTP đặt lại mật khẩu an toàn (không tự ý đổi mật khẩu, không trả
+    // mật khẩu qua HTTP)
     @Transactional
     public void requestPasswordReset(String email) {
         if (email == null || email.isBlank() || resetTokenRepository == null) {
@@ -206,10 +204,10 @@ public class AuthService {
         PasswordResetToken resetToken = new PasswordResetToken(
                 user.getId(),
                 sha256Hex(rawOtp),
-                LocalDateTime.now().plusMinutes(RESET_TOKEN_TTL_MINUTES)
-        );
+                LocalDateTime.now().plusMinutes(RESET_TOKEN_TTL_MINUTES));
         resetTokenRepository.save(resetToken);
-        log.info("FR-4: Issued 15-minute password reset token for userId={} (email delivery pending SMTP config)", user.getId());
+        log.info("FR-4: Issued 15-minute password reset token for userId={} (email delivery pending SMTP config)",
+                user.getId());
     }
 
     // FR-5: Xác thực OTP/Token và đặt lại mật khẩu mới
@@ -228,8 +226,8 @@ public class AuthService {
         }
 
         User user = userOpt.get();
-        Optional<PasswordResetToken> tokenOpt =
-                resetTokenRepository.findTopByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId());
+        Optional<PasswordResetToken> tokenOpt = resetTokenRepository
+                .findTopByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId());
         if (tokenOpt.isEmpty()) {
             return false;
         }
@@ -266,19 +264,16 @@ public class AuthService {
 
     private AuthResponse granted(User user) {
 
-        AuthResponse.UserDto dto =
-            new AuthResponse.UserDto(
+        AuthResponse.UserDto dto = new AuthResponse.UserDto(
                 user.getUserUuid(),
                 user.getName(),
                 user.getEmail(),
-                user.getRole()
-            );
+                user.getRole());
 
         return new AuthResponse(
-            true,
-            tokens.issue(user),
-            dto
-        );
+                true,
+                tokens.issue(user),
+                dto);
     }
 
     private AuthResponse denied() {

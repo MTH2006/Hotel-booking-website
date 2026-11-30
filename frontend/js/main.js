@@ -199,7 +199,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(credentials),
-          signal: AbortSignal.timeout(1500)
+          signal: AbortSignal.timeout(15000)
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -208,12 +208,7 @@
             message: result.message || (type === 'register' ? 'Không thể tạo tài khoản.' : 'Email hoặc mật khẩu không chính xác.')
           };
         }
-<<<<<<< Updated upstream
-        const result = await response.json();
-        if (result.success && result.user) {
-=======
         if (type === 'login' && result.success && result.user && result.token) {
->>>>>>> Stashed changes
           result.user.token = result.token;
           localStorage.setItem('hotel_user', JSON.stringify(result.user));
           localStorage.setItem('token', result.token);
@@ -228,7 +223,7 @@
     async logout() {
       try {
         await fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', headers: authHeaders() });
-      } catch (_) {}
+      } catch (_) { }
       localStorage.removeItem('hotel_user');
       localStorage.removeItem('token');
       localStorage.removeItem('user');
@@ -258,15 +253,7 @@
         if (!response.ok) return [];
         return await response.json();
       } catch {
-<<<<<<< Updated upstream
-        return [
-          { code: 'HESTORA2026', title: 'Chào mừng năm 2026 - Giảm ngay 10%', discountPercent: 10, maxDiscountAmount: 500000, minBookingAmount: 1000000 },
-          { code: 'SUMMERHOT', title: 'Ưu đãi hè rực rỡ - Giảm ngay 15%', discountPercent: 15, maxDiscountAmount: 800000, minBookingAmount: 2000000 },
-          { code: 'VIPSTAY', title: 'Đặc quyền thành viên VIP - Giảm ngay 20%', discountPercent: 20, maxDiscountAmount: 1500000, minBookingAmount: 5000000 }
-        ];
-=======
         return [];
->>>>>>> Stashed changes
       }
     },
 
@@ -275,29 +262,6 @@
         const response = await fetch(`${API_BASE_URL}/promotions/apply`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-<<<<<<< Updated upstream
-          body: JSON.stringify({ code: code, bookingAmount: amount }),
-          signal: AbortSignal.timeout(1200)
-        });
-        if (!response.ok) throw new Error('Apply failed');
-        return await response.json();
-      } catch {
-        const c = (code || '').toUpperCase().trim();
-        if (c === 'HESTORA2026') {
-          if (amount < 1000000) return { success: false, message: 'Mã HESTORA2026 áp dụng cho đơn từ 1.000.000đ.' };
-          const disc = Math.min(amount * 0.1, 500000);
-          return { success: true, discountAmount: disc, finalAmount: amount - disc, message: 'Áp dụng mã HESTORA2026 thành công!' };
-        } else if (c === 'SUMMERHOT') {
-          if (amount < 2000000) return { success: false, message: 'Mã SUMMERHOT áp dụng cho đơn từ 2.000.000đ.' };
-          const disc = Math.min(amount * 0.15, 800000);
-          return { success: true, discountAmount: disc, finalAmount: amount - disc, message: 'Áp dụng mã SUMMERHOT thành công!' };
-        } else if (c === 'VIPSTAY') {
-          if (amount < 5000000) return { success: false, message: 'Mã VIPSTAY áp dụng cho đơn từ 5.000.000đ.' };
-          const disc = Math.min(amount * 0.20, 1500000);
-          return { success: true, discountAmount: disc, finalAmount: amount - disc, message: 'Áp dụng mã VIPSTAY thành công!' };
-        }
-        return { success: false, message: 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.' };
-=======
           body: JSON.stringify({ code, bookingAmount: amount }),
           signal: AbortSignal.timeout(4000)
         });
@@ -315,7 +279,6 @@
         };
       } catch {
         return { success: false, message: 'Không kết nối được máy chủ để kiểm tra mã ưu đãi.' };
->>>>>>> Stashed changes
       }
     },
 
@@ -431,7 +394,7 @@
     },
 
     async markNotificationRead(id) {
-      await fetch(`${API_BASE_URL}/notifications/${id}/read`, { method: 'PUT', headers: authHeaders() }).catch(() => {});
+      await fetch(`${API_BASE_URL}/notifications/${id}/read`, { method: 'PUT', headers: authHeaders() }).catch(() => { });
     },
 
     async getFaqs() {
@@ -456,30 +419,7 @@
         if (!res.ok) return { success: false, message: result.message || 'Không thể gửi yêu cầu hỗ trợ.' };
         return result;
       } catch {
-<<<<<<< Updated upstream
-        return { success: true, requestId: 'SR-' + Date.now().toString().slice(-6), message: 'Yêu cầu hỗ trợ đã được tiếp nhận thành công!' };
-      }
-    },
-
-    async changePassword(oldPassword, newPassword) {
-      try {
-        const headers = { 'Content-Type': 'application/json' };
-        if (state.currentUser?.token) {
-          headers['Authorization'] = `Bearer ${state.currentUser.token}`;
-        }
-        const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ oldPassword, newPassword }),
-          signal: AbortSignal.timeout(1500)
-        });
-        if (response.ok) return await response.json();
-        throw new Error('Change password failed');
-      } catch {
-        return { success: true, message: 'Mật khẩu đã được cập nhật thành công!' };
-=======
         return { success: false, message: 'Không kết nối được máy chủ khi gửi yêu cầu hỗ trợ.' };
->>>>>>> Stashed changes
       }
     }
   };
@@ -552,6 +492,8 @@
     initProfileModal();
     initNotificationsModal();
     initQuickSearch();
+    window.HotelAPI = HotelAPI;
+    window.HestoraToast = showToast;
     initPromotionsModal();
     initMyBookingsModal();
     initVoucherModal();
@@ -559,8 +501,6 @@
 
     await loadFeaturedHotels();
     updateUserUI();
-<<<<<<< Updated upstream
-=======
     refreshNotificationBadge();
 
     const query = new URLSearchParams(window.location.search);
@@ -570,7 +510,6 @@
       if (loginEmail) loginEmail.value = recoveryEmail;
     }
     if (query.get('auth') === 'login') openAuthModal('login');
->>>>>>> Stashed changes
   });
 
   // =========================================================================
@@ -604,15 +543,10 @@
       });
     });
 
-<<<<<<< Updated upstream
-    // Custom nav item hooks
-    document.getElementById('navPromotions')?.addEventListener('click', () => openPromotionsModal());
-=======
     document.getElementById('navPromotions')?.addEventListener('click', () => {
       document.getElementById('promotionsSection')?.scrollIntoView({ behavior: 'smooth' });
       navMenu?.classList.remove('active');
     });
->>>>>>> Stashed changes
     document.getElementById('navMyBookings')?.addEventListener('click', () => openMyBookingsModal());
     document.getElementById('navLookupBooking')?.addEventListener('click', () => {
       openMyBookingsModal(true);
@@ -685,12 +619,8 @@
           loginBtn.setAttribute('aria-expanded', 'false');
           if (action === 'profile') openProfileModal();
           if (action === 'bookings') openMyBookingsModal();
-<<<<<<< Updated upstream
-          if (action === 'password') openPasswordModal();
-=======
           if (action === 'notifications') openNotificationsModal();
           if (action === 'password') window.location.href = 'change-password.html';
->>>>>>> Stashed changes
           if (action === 'admin') window.location.href = '/admin/dashboard';
           if (action === 'staff') window.location.href = '/staff/dashboard';
           if (action === 'logout') {
@@ -1184,14 +1114,7 @@
       btnApplyPromo.textContent = 'Áp dụng';
 
       if (res.success) {
-<<<<<<< Updated upstream
-        state.appliedPromo = {
-          code: code,
-          discountAmount: res.discountAmount || (rawTotal * 0.1)
-        };
-=======
         state.appliedPromo = { code: String(res.code || code).toUpperCase(), discountAmount: res.discountAmount || 0 };
->>>>>>> Stashed changes
         if (promoFeedback) {
           promoFeedback.style.display = 'block';
           promoFeedback.style.color = '#4ade80';
@@ -1237,17 +1160,9 @@
         guestEmail: document.getElementById('bookGuestEmail')?.value.trim(),
         checkIn: document.getElementById('bookCheckIn')?.value,
         checkOut: document.getElementById('bookCheckOut')?.value,
-<<<<<<< Updated upstream
-        roomType: document.getElementById('bookRoomType')?.value,
-        promoCode: state.appliedPromo?.code || null,
-        paymentMethod: document.getElementById('bookPaymentMethod')?.value || 'CASH_ON_ARRIVAL',
-        specialRequests: document.getElementById('bookSpecialRequests')?.value || '',
-        totalPrice: state.selectedHotelTotal || state.selectedHotel?.price
-=======
         promotionCode: state.appliedPromo?.code || null,
         paymentMethod,
         specialRequests: document.getElementById('bookSpecialRequests')?.value.trim() || ''
->>>>>>> Stashed changes
       };
 
       const res = await HotelAPI.createBooking(bookingPayload, newIdempotencyKey());
@@ -1275,27 +1190,11 @@
     const modal = document.getElementById('bookingModal');
     if (!modal) return;
 
-<<<<<<< Updated upstream
-    const elName = document.getElementById('modalHotelName');
-    const elPrice = document.getElementById('modalHotelPrice');
-    const elLoc = document.getElementById('modalHotelLocation');
-    const elImg = document.getElementById('modalHotelImg');
-    const promoFeedback = document.getElementById('promoFeedback');
-    const promoInp = document.getElementById('bookPromoCode');
-
-    if (elName) elName.textContent = hotel.name;
-    if (elPrice) elPrice.textContent = `${formatVND(hotel.price)} / đêm`;
-    if (elLoc) elLoc.textContent = hotel.location;
-    if (elImg) elImg.src = hotel.image;
-    if (promoFeedback) promoFeedback.style.display = 'none';
-    if (promoInp) promoInp.value = '';
-=======
     document.getElementById('modalHotelName').textContent = hotel.name || '';
     document.getElementById('modalHotelLocation').textContent = hotel.location || '';
     document.getElementById('modalHotelImg').src = hotel.image || 'assets/images/hotel_grand_vista.jpg';
     document.getElementById('promoFeedback').style.display = 'none';
     document.getElementById('bookPromoCode').value = window.__pendingPromoCode || '';
->>>>>>> Stashed changes
 
     const inInp = document.getElementById('bookCheckIn');
     const outInp = document.getElementById('bookCheckOut');
@@ -1578,7 +1477,7 @@
             <div style="font-size:1.1rem; font-weight:700; color:var(--accent-light); font-family:monospace;">${escapeHtml(b.bookingId)}</div>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
-            <span style="font-size:0.75rem; color:${b.paymentStatus==='PAID'?'#4ade80':'#facc15'}; font-weight:700;">${escapeHtml(b.paymentStatus || 'UNPAID')}</span>
+            <span style="font-size:0.75rem; color:${b.paymentStatus === 'PAID' ? '#4ade80' : '#facc15'}; font-weight:700;">${escapeHtml(b.paymentStatus || 'UNPAID')}</span>
             ${statusBadge(b.status)}
           </div>
         </div>
@@ -1946,24 +1845,6 @@
     closeBtn?.addEventListener('click', () => modal?.classList.remove('active'));
     modal?.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
 
-<<<<<<< Updated upstream
-    tabLogin?.addEventListener('click', () => {
-      tabLogin.classList.add('active');
-      tabLogin.setAttribute('aria-selected', 'true');
-      tabRegister?.classList.remove('active');
-      tabRegister?.setAttribute('aria-selected', 'false');
-      if (formLogin) formLogin.style.display = 'block';
-      if (formRegister) formRegister.style.display = 'none';
-    });
-
-    tabRegister?.addEventListener('click', () => {
-      tabRegister.classList.add('active');
-      tabRegister.setAttribute('aria-selected', 'true');
-      tabLogin?.classList.remove('active');
-      tabLogin?.setAttribute('aria-selected', 'false');
-      if (formRegister) formRegister.style.display = 'block';
-      if (formLogin) formLogin.style.display = 'none';
-=======
     document.getElementById('toggleLoginPassword')?.addEventListener('click', (e) => {
       const button = e.currentTarget;
       const password = document.getElementById('loginPassword');
@@ -1978,34 +1859,10 @@
       if (!email) return;
       event.preventDefault();
       window.location.href = `forgot-password.html?email=${encodeURIComponent(email)}`;
->>>>>>> Stashed changes
     });
 
     formLogin?.addEventListener('submit', async (e) => {
       e.preventDefault();
-<<<<<<< Updated upstream
-      const email = document.getElementById('loginEmail')?.value;
-      const password = document.getElementById('loginPassword')?.value;
-
-      const res = await HotelAPI.authUser('login', { email, password });
-      if (res.success) {
-        state.currentUser = res.user;
-        updateUserUI();
-        modal?.classList.remove('active');
-        showToast(`Đăng nhập thành công! Chào mừng ${res.user.name}`);
-        
-        const role = String(res.user.role || '').toUpperCase();
-        if (role === 'ADMIN') {
-          setTimeout(() => { window.location.href = '/admin/dashboard'; }, 400);
-          return;
-        } else if (role === 'STAFF') {
-          setTimeout(() => { window.location.href = '/staff/dashboard'; }, 400);
-          return;
-        }
-
-        if (document.getElementById('myBookingsModal')?.classList.contains('active')) renderMyBookingsList();
-      } else showToast(res.message || 'Email hoặc mật khẩu không đúng.', 'error');
-=======
       const submitButton = formLogin.querySelector('button[type="submit"]');
       if (submitButton?.disabled) return;
       const email = document.getElementById('loginEmail')?.value.trim();
@@ -2033,24 +1890,10 @@
       } finally {
         if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Đăng nhập ngay'; }
       }
->>>>>>> Stashed changes
     });
 
     formRegister?.addEventListener('submit', async (e) => {
       e.preventDefault();
-<<<<<<< Updated upstream
-      const name = document.getElementById('regName')?.value;
-      const email = document.getElementById('regEmail')?.value;
-      const password = document.getElementById('regPassword')?.value;
-
-      const res = await HotelAPI.authUser('register', { name, email, password });
-      if (res.success) {
-        state.currentUser = res.user;
-        updateUserUI();
-        modal?.classList.remove('active');
-        showToast(`Đăng ký tài khoản thành công! Chào mừng ${res.user.name}`);
-      } else showToast(res.message || 'Chưa thể tạo tài khoản. Kiểm tra thông tin và thử lại.', 'error');
-=======
       const submitButton = formRegister.querySelector('button[type="submit"]');
       if (submitButton?.disabled) return;
       const name = document.getElementById('regName')?.value.trim();
@@ -2074,7 +1917,6 @@
       } finally {
         if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Tạo tài khoản'; }
       }
->>>>>>> Stashed changes
     });
   }
 
@@ -2082,12 +1924,13 @@
     const modal = document.getElementById('authModal');
     if (!modal) return;
     modal.classList.add('active');
-
-    if (mode === 'register') {
-      document.getElementById('tabRegister')?.click();
-    } else {
-      document.getElementById('tabLogin')?.click();
-    }
+    const isRegister = mode === 'register';
+    const loginForm = document.getElementById('formLogin');
+    const registerForm = document.getElementById('formRegister');
+    const title = modal.querySelector('.modal-title');
+    if (loginForm) loginForm.style.display = isRegister ? 'none' : 'block';
+    if (registerForm) registerForm.style.display = isRegister ? 'block' : 'none';
+    if (title) title.textContent = isRegister ? 'Tạo tài khoản Hestora' : 'Đăng nhập Hestora';
   }
 
   function initQuickSearch() {

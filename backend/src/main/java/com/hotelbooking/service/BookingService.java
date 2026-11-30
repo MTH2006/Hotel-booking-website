@@ -16,11 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-<<<<<<< Updated upstream
-=======
 import java.util.Map;
 import java.util.NoSuchElementException;
->>>>>>> Stashed changes
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -37,8 +34,6 @@ public class BookingService {
     private final BookingChangeNotificationService changeNotificationService;
     private final Random random = new Random();
 
-<<<<<<< Updated upstream
-=======
     // Optional để không phá các constructor đang dùng trong unit test
     @Autowired(required = false)
     private PromotionService promotionService;
@@ -49,8 +44,6 @@ public class BookingService {
 
     @Autowired(required = false)
     private BookingConfirmationNotificationPersistenceService bookingConfirmationPersistenceService;
-
->>>>>>> Stashed changes
     @Autowired
     public BookingService(
             BookingRepository bookingRepository,
@@ -171,9 +164,6 @@ public class BookingService {
             nights = 1;
         }
 
-<<<<<<< Updated upstream
-        // 6. Sinh mã đặt phòng duy nhất [FR-29]
-=======
         long pricePerNight = (room != null && room.getPricePerNight() != null) ? room.getPricePerNight() : 1500000L;
         long addonsFee = calculateServerAddonsFee(booking.getAddonsJson(), Math.max(1, guestsCount));
         booking.setAddonsFee(addonsFee);
@@ -200,7 +190,6 @@ public class BookingService {
         booking.setTotalPrice(Math.max(0L, baseAmount - discount));
 
         // 6. Sinh mã đặt phòng duy nhất & chuẩn hóa trạng thái ban đầu [FR-27]
->>>>>>> Stashed changes
         if (booking.getBookingId() == null || booking.getBookingId().isBlank()) {
             String bId = "HB-" + (100000 + random.nextInt(900000));
             while (bookingRepository.findByBookingId(bId).isPresent()) {
@@ -220,30 +209,20 @@ public class BookingService {
         log.info("Booking created successfully: ID={}, Code={}, Rooms={}, Total={}",
                 saved.getId(), saved.getBookingId(), saved.getRoomCount(), saved.getTotalPrice());
 
-<<<<<<< Updated upstream
-        // 8. Kích hoạt thông báo xác nhận [FR-91]
-        try {
-            if (notificationService != null) {
-                notificationService.buildBookingConfirmation(saved);
-            }
-        } catch (Exception e) {
-            log.warn("Failed to generate booking confirmation notification: {}", e.getMessage());
-=======
         // 8. FR-91: Luu thong bao khi dat phong thanh cong
         if (bookingConfirmationPersistenceService != null) {
             bookingConfirmationPersistenceService
                     .saveBookingConfirmationNotification(saved);
-
             log.info(
                     "FR-91: Saved booking confirmation notification for {}",
-                    saved.getBookingId());
+                    saved.getBookingId()
+            );
         } else {
             log.warn(
                     "FR-91: Notification persistence service is unavailable for {}",
-                    saved.getBookingId());
->>>>>>> Stashed changes
+                    saved.getBookingId()
+            );
         }
-
         return saved;
     }
 
@@ -317,14 +296,6 @@ public class BookingService {
             }
             bookingRepository.save(b);
 
-<<<<<<< Updated upstream
-            try {
-                if (changeNotificationService != null) {
-                    changeNotificationService.buildCancellationNotification(b);
-                }
-            } catch (Exception e) {
-                log.warn("Failed to generate cancel notification: {}", e.getMessage());
-=======
             // FR-93: Luu thong bao huy don dat phong
             if (bookingChangePersistenceService != null) {
                 bookingChangePersistenceService
@@ -333,7 +304,6 @@ public class BookingService {
                 log.info(
                         "FR-93: Saved cancellation notification for {}",
                         b.getBookingId());
->>>>>>> Stashed changes
             }
             return true;
         }
@@ -355,14 +325,6 @@ public class BookingService {
         }
         Booking saved = bookingRepository.save(booking);
 
-<<<<<<< Updated upstream
-        try {
-            if (changeNotificationService != null) {
-                changeNotificationService.buildCancellationNotification(saved);
-            }
-        } catch (Exception e) {
-            log.warn("Failed to generate cancel notification: {}", e.getMessage());
-=======
         // FR-93: Luu thong bao huy don theo ID
         if (bookingChangePersistenceService != null) {
             bookingChangePersistenceService
@@ -371,7 +333,6 @@ public class BookingService {
             log.info(
                     "FR-93: Saved cancellation notification for {}",
                     saved.getBookingId());
->>>>>>> Stashed changes
         }
         return saved;
     }
@@ -531,23 +492,28 @@ public class BookingService {
         return true;
     }
 
-<<<<<<< Updated upstream
-=======
     // FR-93: Cap nhat trang thai va luu thong bao
->>>>>>> Stashed changes
     @Transactional
     public Booking updateStatus(Long id, String newStatus, String reason) {
+
         Booking booking = getBookingById(id);
+
+        // Luu trang thai cu truoc khi thay doi
+        Booking before = new Booking();
+        before.setBookingId(booking.getBookingId());
+        before.setStatus(booking.getStatus());
+        before.setCheckIn(booking.getCheckIn());
+        before.setCheckOut(booking.getCheckOut());
+        before.setRoomType(booking.getRoomType());
+        before.setTotalPrice(booking.getTotalPrice());
+
+        // Cap nhat trang thai moi
+        validateTransition(booking.getStatus(), newStatus);
         booking.setStatus(newStatus);
+
         if (reason != null && !reason.isBlank()) {
             booking.setCancellationReason(reason);
         }
-<<<<<<< Updated upstream
-        return bookingRepository.save(booking);
-    }
-
-=======
-
         Booking saved = bookingRepository.save(booking);
 
         // Chi tao thong bao khi trang thai thay doi
@@ -573,31 +539,32 @@ public class BookingService {
     }
 
     // FR-93: Cap nhat trang thai theo bookingId va luu thong bao
-
-    // FR-93: Cap nhat trang thai theo bookingId va luu thong bao
->>>>>>> Stashed changes
     @Transactional
-    public Booking updateStatusByBookingId(String bookingId, String newStatus, String reason) {
+    public Booking updateStatusByBookingId(
+            String bookingId,
+            String newStatus,
+            String reason) {
+
         Booking booking = getBookingById(bookingId);
+
         if (booking == null) {
-<<<<<<< Updated upstream
             throw new RuntimeException("Không tìm thấy đơn đặt phòng: " + bookingId);
-=======
-            throw new RuntimeException(
-                    "Không tìm thấy đơn đặt phòng: " + bookingId);
->>>>>>> Stashed changes
         }
+
+        Booking before = new Booking();
+        before.setBookingId(booking.getBookingId());
+        before.setStatus(booking.getStatus());
+        before.setCheckIn(booking.getCheckIn());
+        before.setCheckOut(booking.getCheckOut());
+        before.setRoomType(booking.getRoomType());
+        before.setTotalPrice(booking.getTotalPrice());
+
+        validateTransition(booking.getStatus(), newStatus);
         booking.setStatus(newStatus);
+
         if (reason != null && !reason.isBlank()) {
             booking.setCancellationReason(reason);
         }
-<<<<<<< Updated upstream
-        return bookingRepository.save(booking);
-    }
-
-    public List<Booking> searchStaffBookings(String keyword, Long hotelId, String status) {
-        return bookingRepository.searchStaffBookings(keyword, hotelId, status);
-=======
 
         Booking saved = bookingRepository.save(booking);
 
@@ -653,6 +620,5 @@ public class BookingService {
             throw new IllegalStateException(
                     "Đơn đã nhận phòng không thể quay về PENDING.");
         }
->>>>>>> Stashed changes
     }
 }

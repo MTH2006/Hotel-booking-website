@@ -1,3 +1,4 @@
+
 package com.hotelbooking.controller;
 
 import com.hotelbooking.model.SupportRequest;
@@ -14,7 +15,10 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/support/requests")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = {
+        "http://localhost:3000",
+        "http://localhost:5173"
+})
 public class SupportRequestManagementController {
 
     private final SupportRequestService supportRequestService;
@@ -41,12 +45,8 @@ public class SupportRequestManagementController {
             return ResponseEntity.status(401).build();
         }
 
-<<<<<<< Updated upstream
-        if (!accessControl.isManagerOrAdmin(currentUser.get())) {
-=======
         // FR-95: Cho phep STAFF, MANAGER hoac ADMIN xem yeu cau
         if (!hasSupportManagementAccess(currentUser.get())) {
->>>>>>> Stashed changes
             return ResponseEntity.status(403).build();
         }
 
@@ -68,12 +68,8 @@ public class SupportRequestManagementController {
             return ResponseEntity.status(401).build();
         }
 
-<<<<<<< Updated upstream
-        if (!accessControl.isManagerOrAdmin(currentUser.get())) {
-=======
         // FR-95: Cho phep STAFF, MANAGER hoac ADMIN tiep nhan yeu cau
         if (!hasSupportManagementAccess(currentUser.get())) {
->>>>>>> Stashed changes
             return ResponseEntity.status(403).build();
         }
 

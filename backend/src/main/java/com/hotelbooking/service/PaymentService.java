@@ -72,7 +72,8 @@ public class PaymentService {
             throw new IllegalStateException("Đơn đặt phòng này đã được thanh toán trước đó.");
         }
 
-        // 2. Bắt buộc đối chiếu số tiền thanh toán với tổng tiền đã tính ở Server [FR-39]
+        // 2. Bắt buộc đối chiếu số tiền thanh toán với tổng tiền đã tính ở Server
+        // [FR-39]
         Long expectedAmount = booking.getTotalPrice();
         if (expectedAmount == null || expectedAmount < 0) {
             throw new IllegalStateException("Đơn đặt phòng chưa có tổng tiền hợp lệ.");
@@ -120,18 +121,15 @@ public class PaymentService {
             if (notificationService != null) {
                 notificationService.savePaymentSuccessNotification(
                         booking,
-                        saved.getAmount()
-                );
+                        saved.getAmount());
 
                 log.info(
                         "FR-92: Saved payment notification for booking {}",
-                        booking.getBookingId()
-                );
+                        booking.getBookingId());
             } else {
                 log.warn(
                         "FR-92: Payment notification service is unavailable for {}",
-                        booking.getBookingId()
-                );
+                        booking.getBookingId());
             }
         }
         return saved;
@@ -154,7 +152,8 @@ public class PaymentService {
         }
 
         long verifiedAmount = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0L;
-        String effectiveMethod = (method != null && !method.isBlank()) ? method.trim().toUpperCase() : "CASH_ON_ARRIVAL";
+        String effectiveMethod = (method != null && !method.isBlank()) ? method.trim().toUpperCase()
+                : "CASH_ON_ARRIVAL";
 
         List<Payment> existingPayments = paymentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getBookingId());
         Payment payment = existingPayments.stream()
@@ -179,21 +178,9 @@ public class PaymentService {
         booking.setPaymentStatus("PAID");
         bookingRepository.save(booking);
 
-<<<<<<< Updated upstream
-        // Kích hoạt thông báo thanh toán [FR-92]
-        try {
-            if (notificationService != null) {
-                notificationService.buildPaymentSuccessNotification(bookingId, amount);
-            }
-        } catch (Exception e) {
-            log.warn("Failed to generate payment notification: {}", e.getMessage());
-        }
-
-=======
         if (notificationService != null) {
             notificationService.savePaymentSuccessNotification(booking, saved.getAmount());
         }
->>>>>>> Stashed changes
         return saved;
     }
 
@@ -268,4 +255,3 @@ public class PaymentService {
         return receipt;
     }
 }
-

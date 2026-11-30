@@ -127,6 +127,15 @@
       .admin-sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-subtle); }
       .sidebar-nav { max-height: 200px; }
     }
+    /* Promotion form modal */
+    .promo-modal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.65); }
+    .promo-modal.open { display: flex; }
+    .promo-modal-card { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; padding: 24px; }
+    .promo-modal-card h3 { margin: 0 0 16px; color: #fff; }
+    .promo-form-error { color: #f87171; font-size: 13px; margin-top: 10px; display: none; }
+    .promo-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .badge-gray { background: rgba(148,163,184,.2); color: #cbd5e1; }
+    .badge-red { background: rgba(248,113,113,.18); color: #f87171; }
   </style>
 </head>
 <body>
@@ -629,8 +638,10 @@
                     <th>Mức Giảm</th>
                     <th>Giảm Tối Đa</th>
                     <th>Đơn Tối Thiểu</th>
+                    <th>Thời Hạn</th>
                     <th>Đã Sử Dụng</th>
                     <th>Trạng Thái</th>
+                    <th>Thao Tác</th>
                   </tr>
                 </thead>
                 <tbody id="promosTableBody"></tbody>
@@ -912,6 +923,33 @@
     </div>
   </div>
 
+  <!-- PROMOTION FORM MODAL [FR-55] -->
+  <div class="promo-modal" id="promoModal" role="dialog" aria-modal="true" aria-labelledby="promoModalTitle">
+    <div class="promo-modal-card">
+      <h3 id="promoModalTitle">Thêm mã khuyến mãi</h3>
+      <form id="promoForm" novalidate>
+        <input type="hidden" id="pmId">
+        <div class="form-grid">
+          <div class="form-group"><label for="pmCode">Mã voucher *</label><input type="text" id="pmCode" maxlength="50" style="text-transform:uppercase" required></div>
+          <div class="form-group"><label for="pmTitle">Tiêu đề chương trình *</label><input type="text" id="pmTitle" required></div>
+          <div class="form-group"><label for="pmPercent">Mức giảm (%) *</label><input type="number" id="pmPercent" min="1" max="100" step="0.5" required></div>
+          <div class="form-group"><label for="pmMax">Giảm tối đa (đ)</label><input type="number" id="pmMax" min="0" step="1000"></div>
+          <div class="form-group"><label for="pmMin">Đơn tối thiểu (đ)</label><input type="number" id="pmMin" min="0" step="1000" value="0"></div>
+          <div class="form-group"><label for="pmLimit">Số lượt sử dụng tối đa *</label><input type="number" id="pmLimit" min="1" required></div>
+          <div class="form-group"><label for="pmStart">Ngày bắt đầu *</label><input type="date" id="pmStart" required></div>
+          <div class="form-group"><label for="pmEnd">Ngày kết thúc *</label><input type="date" id="pmEnd" required></div>
+          <div class="form-group"><label for="pmActive">Trạng thái</label>
+            <select id="pmActive"><option value="true">Kích hoạt</option><option value="false">Ngừng áp dụng</option></select></div>
+        </div>
+        <div class="promo-form-error" id="pmError"></div>
+        <div class="promo-modal-actions">
+          <button type="button" class="header-btn" onclick="closePromoModal()">Hủy</button>
+          <button type="submit" class="header-btn accent">Lưu chương trình</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Script Implementation -->
   <script>
     const API_BASE = (window.location.protocol.startsWith('http') && window.location.port !== '8080')
@@ -927,50 +965,9 @@
     let allReviews = [];
     let allFaqs = [];
     let allHandoffs = [];
-<<<<<<< Updated upstream
-
-    // Local state collections
-    let staffMembers = [
-      { id: 1, name: 'Trần Thị Lễ Tân', email: 'staff@hotelbooking.com', phone: '0908888888', role: 'STAFF', shift: 'Ca Sáng (06:00 - 14:00)', active: true },
-      { id: 2, name: 'Nguyễn Văn Hùng', email: 'hung.nguyen@hestora.vn', phone: '0912345678', role: 'STAFF', shift: 'Ca Chiều (14:00 - 22:00)', active: true },
-      { id: 3, name: 'Lê Minh Tuấn', email: 'tuan.le@hestora.vn', phone: '0987654321', role: 'STAFF', shift: 'Ca Đêm (22:00 - 06:00)', active: true }
-    ];
-
-    let customers = [
-      { id: 1, name: 'Nguyễn Văn An', email: 'nguyenvanan@gmail.com', phone: '0901234567', tier: 'VIP Gold', bookingsCount: 3, totalSpent: 12500000, active: true },
-      { id: 2, name: 'Trần Minh Đức', email: 'duc.tran@gmail.com', phone: '0988776655', tier: 'Member', bookingsCount: 1, totalSpent: 7500000, active: true },
-      { id: 3, name: 'Lê Hoàng Nam', email: 'namle@gmail.com', phone: '0912334455', tier: 'VIP Platinum', bookingsCount: 5, totalSpent: 28900000, active: true }
-    ];
-
-    let roomTypes = [
-      { code: 'STANDARD', name: 'Standard Room', area: '28 m²', capacity: '2 Người lớn, 1 Trẻ em', basePrice: 1850000, amenities: 'Smart TV, Mini Bar, Wi-Fi 6, Ban công ngắm phố' },
-      { code: 'DELUXE', name: 'Deluxe City/Ocean View', area: '42 m²', capacity: '2 Người lớn, 2 Trẻ em', basePrice: 2450000, amenities: 'Bồn tắm nằm, Giường King cao cấp, View sông Sài Gòn' },
-      { code: 'SUITE', name: 'Executive Suite', area: '65 m²', capacity: '4 Người lớn', basePrice: 4200000, amenities: 'Phòng khách riêng, Đặc quyền Executive Lounge, Quầy Bar' }
-    ];
-
-    let services = [
-      { id: 'SRV-01', name: 'Đưa đón sân bay cao cấp (Limousine)', unit: 'Lượt', price: 650000, appliedHotels: 'Toàn hệ thống', active: true },
-      { id: 'SRV-02', name: 'Buffet sáng tiêu chuẩn Quốc tế', unit: 'Khách / Ngày', price: 350000, appliedHotels: 'Toàn hệ thống', active: true },
-      { id: 'SRV-03', name: 'Gói Spa & Massage trị liệu đá nóng (90p)', unit: 'Suất', price: 950000, appliedHotels: 'Grand Vista, Sunrise Resort', active: true },
-      { id: 'SRV-04', name: 'Dịch vụ giặt ủi lấy nhanh trong 4 giờ', unit: 'Kg', price: 120000, appliedHotels: 'Toàn hệ thống', active: true }
-    ];
-
-    let reviews = [
-      { id: 1, guest: 'Nguyễn Văn An', hotel: 'Grand Vista Hotel', rating: 5, comment: 'Dịch vụ tuyệt vời, view sông cực đẹp. Nhân viên hỗ trợ nhiệt tình!', date: '2026-11-10', visible: true },
-      { id: 2, guest: 'Lê Hoàng Nam', hotel: 'Sunrise Resort Phú Quốc', rating: 5, comment: 'Bungalow biển riêng tư, đồ ăn sáng phong phú ngon miệng.', date: '2026-11-05', visible: true },
-      { id: 3, guest: 'Trần Minh Đức', hotel: 'The Lumiere Hotel', rating: 4, comment: 'Phòng đẹp, sạch sẽ nhưng check-in giờ cao điểm hơi lâu một chút.', date: '2026-10-28', visible: true }
-    ];
-
-    let promotions = [
-      { code: 'HESTORA2026', title: 'Chào mừng năm 2026 - Giảm ngay 10%', discount: '10%', max: 500000, min: 1000000, used: 15, active: true },
-      { code: 'SUMMERHOT', title: 'Ưu đãi hè rực rỡ - Giảm ngay 15%', discount: '15%', max: 800000, min: 2000000, used: 42, active: true },
-      { code: 'VIPSTAY', title: 'Đặc quyền thành viên VIP - Giảm ngay 20%', discount: '20%', max: 1500000, min: 5000000, used: 8, active: true }
-    ];
-=======
     let customerStats = {};
     let adminStats = {};
     let promotions = []; // tải từ GET /api/admin/promotions
->>>>>>> Stashed changes
 
     function getAuthToken() {
       return localStorage.getItem('token') || (JSON.parse(localStorage.getItem('hotel_user') || '{}').token);
@@ -1230,12 +1227,7 @@
       } catch (e) { console.error('Error AI handoffs:', e); }
 
       renderServicesTable();
-<<<<<<< Updated upstream
-      renderReviewsTable();
-      renderPromosTable();
-=======
       loadPromotions();
->>>>>>> Stashed changes
     }
 
     function updateKPIs() {
@@ -1788,8 +1780,6 @@
       `).join('');
     }
 
-<<<<<<< Updated upstream
-=======
     async function openAddFaqModal() {
       const question = prompt('Nhập câu hỏi thường gặp:');
       if (!question) return;
@@ -1838,21 +1828,32 @@
         tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#f87171;">Không tải được danh sách khuyến mãi: ${escapeHtml(e.message)}</td></tr>`;
       }
     }
-
->>>>>>> Stashed changes
     function renderPromosTable() {
       const tbody = document.getElementById('promosTableBody');
-      tbody.innerHTML = promotions.map(p => `
+      if (!promotions.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);">Chưa có chương trình khuyến mãi nào.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = promotions.map(p => {
+        const st = promoStatus(p);
+        const on = p.isActive !== false;
+        return `
         <tr>
-          <td><strong style="color:var(--accent-light); font-family:monospace; font-size:14px;">${p.code}</strong></td>
-          <td>${escapeHtml(p.title)}</td>
-          <td><span class="badge-amber" style="padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">${p.discount}</span></td>
-          <td>${(p.max).toLocaleString()}đ</td>
-          <td>${(p.min).toLocaleString()}đ</td>
-          <td><strong>${p.used} lượt</strong></td>
-          <td><span class="badge-green" style="padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">Đang áp dụng</span></td>
-        </tr>
-      `).join('');
+          <td><strong style="color:var(--accent-light); font-family:monospace; font-size:14px;">${escapeHtml(p.code)}</strong></td>
+          <td>${escapeHtml(p.title || '')}</td>
+          <td><span class="badge-amber" style="padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">${p.discountPercent}%</span></td>
+          <td>${vndFmt(p.maxDiscountAmount)}</td>
+          <td>${vndFmt(p.minBookingAmount)}</td>
+          <td>${dmy(p.startDate)} – ${dmy(p.endDate)}</td>
+          <td><strong>${p.usedCount || 0}/${p.usageLimit ?? '∞'}</strong></td>
+          <td><span class="${st.cls}" style="padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;">${st.label}</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn-sm-action btn-action-gold" onclick="openEditPromoModal(${p.id})">Sửa</button>
+            <button class="btn-sm-action btn-action-gold" onclick="togglePromo(${p.id})">${on ? 'Ngừng' : 'Kích hoạt'}</button>
+            <button class="btn-sm-action" style="background:rgba(248,113,113,.18);color:#f87171;" onclick="deletePromo(${p.id})">Xóa</button>
+          </td>
+        </tr>`;
+      }).join('');
     }
 
     function renderReportsTable() {
@@ -2133,48 +2134,19 @@
       window.location.href = '/index.html';
     }
 
-    function openAddPromoModal() {
-      const code = prompt('Nhập mã voucher mới (viết hoa):');
-      if (!code) return;
-      const discount = prompt('Nhập % giảm (ví dụ: 15%):', '15%');
-      promotions.push({
-        code: code.toUpperCase(),
-        title: `Chương trình ưu đãi ${code}`,
-        discount: discount || '10%',
-        max: 500000,
-        min: 1000000,
-        used: 0,
-        active: true
+    async function promoRequest(method, url, body) {
+      const res = await fetch(`${API_BASE}${url}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthToken()}` },
+        body: body ? JSON.stringify(body) : undefined
       });
-      alert(`Đã phát hành voucher ${code.toUpperCase()} thành công!`);
-      renderPromosTable();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || (res.status === 403 ? 'Không có quyền thực hiện' : `Lỗi máy chủ (${res.status})`));
+      }
+      return res.status === 204 ? null : res.json().catch(() => null);
     }
 
-<<<<<<< Updated upstream
-    function exportAdminReport() {
-      alert('Đang tổng hợp báo cáo tài chính và công suất buồng phòng...\nFile đã được tải về máy.');
-    }
-
-    function saveSystemSettings() {
-      const settings = {
-        brandName: document.getElementById('cfgBrandName').value,
-        hotline: document.getElementById('cfgHotline').value,
-        supportEmail: document.getElementById('cfgSupportEmail').value,
-        checkIn: document.getElementById('cfgCheckInTime').value,
-        checkOut: document.getElementById('cfgCheckOutTime').value,
-        tax: document.getElementById('cfgTaxRate').value,
-        cancelPolicy: document.getElementById('cfgCancelPolicy').value
-      };
-      localStorage.setItem('hestora_system_settings', JSON.stringify(settings));
-      alert('Đã lưu cấu hình hệ thống thành công!');
-    }
-
-    function logoutAdmin() {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('hotel_user');
-      window.location.href = '/index.html';
-=======
     function fillPromoForm(p) {
       document.getElementById('promoModalTitle').textContent = p ? `Chỉnh sửa: ${p.code}` : 'Thêm mã khuyến mãi';
       document.getElementById('pmId').value = p ? p.id : '';
@@ -2245,8 +2217,11 @@
         await promoRequest('DELETE', `/admin/promotions/${id}`);
         await loadPromotions();
       } catch (ex) { alert('Không thể xóa: ' + ex.message); }
->>>>>>> Stashed changes
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('promoForm')?.addEventListener('submit', submitPromoForm);
+    });
 
     function escapeHtml(str) {
       if (!str) return '';
