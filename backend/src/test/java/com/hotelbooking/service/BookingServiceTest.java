@@ -331,6 +331,75 @@ public class BookingServiceTest {
 
         verifyNoInteractions(persistence);
     }
+        // Khong cho khoi phuc don da huy
+    @Test
+    void shouldRejectCancelledBookingTransition() {
+        Booking booking = new Booking();
+        booking.setId(401L);
+        booking.setBookingId("HB-401");
+        booking.setStatus("CANCELLED");
 
+        when(bookingRepository.findById(401L))
+                .thenReturn(Optional.of(booking));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> bookingService.updateStatus(
+                        401L, "CONFIRMED", null
+                )
+        );
+
+        assertEquals("CANCELLED", booking.getStatus());
+
+        verify(bookingRepository, never())
+                .save(any(Booking.class));
+    }
+
+    // Khong cho thay doi don da hoan tat
+    @Test
+    void shouldRejectCompletedBookingTransition() {
+        Booking booking = new Booking();
+        booking.setBookingId("HB-402");
+        booking.setStatus("COMPLETED");
+
+        when(bookingRepository.findByBookingId("HB-402"))
+                .thenReturn(Optional.of(booking));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> bookingService.updateStatusByBookingId(
+                        "HB-402", "CANCELLED", null
+                )
+        );
+
+        assertEquals("COMPLETED", booking.getStatus());
+
+        verify(bookingRepository, never())
+                .save(any(Booking.class));
+    }
+
+    // Khong cho don da nhan phong quay ve PENDING
+    @Test
+    void shouldRejectCheckedInToPendingTransition() {
+        Booking booking = new Booking();
+        booking.setId(403L);
+        booking.setBookingId("HB-403");
+        booking.setStatus("CHECKED_IN");
+
+        when(bookingRepository.findById(403L))
+                .thenReturn(Optional.of(booking));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> bookingService.updateStatus(
+                        403L, "PENDING", null
+                )
+        );
+
+        assertEquals("CHECKED_IN", booking.getStatus());
+
+        verify(bookingRepository, never())
+                .save(any(Booking.class));
+    }
 }
 
