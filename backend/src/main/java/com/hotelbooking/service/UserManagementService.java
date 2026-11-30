@@ -161,8 +161,10 @@ public class UserManagementService {
                 .trim()
                 .toUpperCase(Locale.ROOT);
 
-        // Chi cho phep cac vai tro hop le
+        // FR-83: Chi cho phep cac vai tro hop le (bao gom STAFF va CUSTOMER)
         if (!newRole.equals("USER")
+                && !newRole.equals("CUSTOMER")
+                && !newRole.equals("STAFF")
                 && !newRole.equals("MANAGER")
                 && !newRole.equals("ADMIN")) {
 

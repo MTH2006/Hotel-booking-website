@@ -1,5 +1,7 @@
 (() => {
-  const api = 'http://localhost:8080/api';
+  const api = (window.location.protocol.startsWith('http') && window.location.port !== '8080' && window.location.port !== '5500' && window.location.port !== '5173')
+    ? '/api'
+    : 'http://localhost:8080/api';
   const user = JSON.parse(localStorage.getItem('hotel_user') || 'null');
   const headers = () => ({'Content-Type':'application/json', ...(user?.token ? {Authorization:`Bearer ${user.token}`} : {})});
   const el = id => document.getElementById(id);

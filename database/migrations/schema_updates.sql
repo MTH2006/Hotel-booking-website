@@ -250,3 +250,63 @@ VALUES
     ('ai.default_model', 'Dense-128d-HESTORA', 'Mô hình nhúng vector ngữ nghĩa tiếng Việt')
 ON CONFLICT (config_key) DO NOTHING;
 
+-- ==================================================
+-- 11. BATCH 1 SECURITY, DATA INTEGRITY & SCHEMA SYNC
+-- ==================================================
+
+-- 11.1 FR-95: Dong bo trang thai IN_PROGRESS cho support_requests
+ALTER TABLE support_requests DROP CONSTRAINT IF EXISTS support_requests_status_check;
+ALTER TABLE support_requests ADD CONSTRAINT support_requests_status_check
+    CHECK (status IN ('PENDING', 'ACCEPTED', 'IN_PROGRESS', 'RESOLVED'));
+
+-- 11.2 FR-20 & FR-24 & FR-TECH-10: Bo sung so luong phong, dich vu cong them & idempotency cho bookings
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS room_count INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS addons_fee BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS addons_json TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_idempotency_key ON bookings(idempotency_key) WHERE idempotency_key IS NOT NULL;
+
+-- 11.3 FR-TECH-10: Idempotency cho payments
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payments_idempotency_key ON payments(idempotency_key) WHERE idempotency_key IS NOT NULL;
+
+-- 11.4 FR-4 & FR-5: Bang Password Reset Tokens
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(128) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_reset_tokens_user ON password_reset_tokens(user_id, used, expires_at);
+
+-- 11.5 FR-91, FR-92, FR-93: Bang Customer Notifications
+CREATE TABLE IF NOT EXISTS customer_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    booking_id VARCHAR(64) NOT NULL,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    recipient_email VARCHAR(255),
+    type VARCHAR(50) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON customer_notifications(user_id, created_at DESC);
+
+-- 11.6 FR-96: Bang FAQs
+CREATE TABLE IF NOT EXISTS faqs (
+    id BIGSERIAL PRIMARY KEY,
+    question VARCHAR(500) NOT NULL,
+    answer TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_faqs_created ON faqs(created_at DESC);
+
+-- 11.7 FR-TECH-04: Index bo sung cho filter & status
+CREATE INDEX IF NOT EXISTS idx_hotels_active ON hotels(active);
+CREATE INDEX IF NOT EXISTS idx_rooms_active_status ON rooms(hotel_id, is_active, status);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
+

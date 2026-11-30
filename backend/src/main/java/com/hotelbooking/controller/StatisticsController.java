@@ -64,7 +64,15 @@ public class StatisticsController {
         return ResponseEntity.ok(statisticsService.getOccupancyRate());
     }
 
-    // FR-88: Top khách sạn doanh thu cao
+    // FR-88: Thống kê khách hàng
+    @GetMapping("/customers")
+    public ResponseEntity<?> getCustomerStatistics(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (!checkAdminOrManager(authorization)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        return ResponseEntity.ok(statisticsService.getCustomerStatistics());
+    }
+
+    // FR-89: Top khách sạn doanh thu cao
     @GetMapping("/top-hotels")
     public ResponseEntity<?> getTopHotels(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
@@ -72,12 +80,32 @@ public class StatisticsController {
         return ResponseEntity.ok(statisticsService.getTopRevenueHotels());
     }
 
-    // FR-89: Top loại phòng được đặt nhiều
+    // FR-87/89: Top loại phòng được đặt nhiều
     @GetMapping("/top-room-types")
     public ResponseEntity<?> getTopRoomTypes(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         if (!checkAdminOrManager(authorization)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(statisticsService.getTopBookedRoomTypes());
+    }
+
+    // FR-90: Xuất báo cáo tổng hợp (CSV hoặc JSON)
+    @GetMapping("/export")
+    public ResponseEntity<?> exportReport(
+            @RequestParam(defaultValue = "csv") String format,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (!checkAdminOrManager(authorization)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Chỉ quản trị viên hoặc quản lý mới có quyền xuất báo cáo."));
+        }
+        if ("json".equalsIgnoreCase(format)) {
+            return ResponseEntity.ok(statisticsService.getComprehensiveReport());
+        }
+        String csv = statisticsService.generateCsvReport();
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"hestora-report-" + java.time.LocalDate.now() + ".csv\"")
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8")
+                .body(csv);
     }
 }
 

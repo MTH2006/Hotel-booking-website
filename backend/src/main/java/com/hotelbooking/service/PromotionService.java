@@ -120,13 +120,22 @@ public class PromotionService {
         promotionRepository.deleteById(id);
     }
 
-    // FR-55: Tăng lượt sử dụng
+    // FR-54 & FR-55: Tăng lượt sử dụng nguyên tử (atomic) chống vượt giới hạn khi đặt đồng thời
     @Transactional
     public void incrementUsedCount(String code) {
-        promotionRepository.findByCodeIgnoreCase(code).ifPresent(p -> {
-            p.setUsedCount((p.getUsedCount() != null ? p.getUsedCount() : 0) + 1);
-            promotionRepository.save(p);
-        });
+        if (code == null || code.isBlank()) {
+            return;
+        }
+        int updated = promotionRepository.incrementUsedCountIfAvailable(code.trim());
+        if (updated == 0) {
+            promotionRepository.findByCodeIgnoreCase(code.trim()).ifPresent(p -> {
+                if (p.getUsageLimit() != null && p.getUsedCount() != null && p.getUsedCount() >= p.getUsageLimit()) {
+                    throw new IllegalStateException("Mã khuyến mãi '" + p.getCode() + "' đã hết lượt sử dụng.");
+                }
+                p.setUsedCount((p.getUsedCount() != null ? p.getUsedCount() : 0) + 1);
+                promotionRepository.save(p);
+            });
+        }
     }
 
     // FR-55: Thống kê hiệu quả khuyến mãi

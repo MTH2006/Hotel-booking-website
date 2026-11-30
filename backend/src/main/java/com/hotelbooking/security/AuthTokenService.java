@@ -18,7 +18,11 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.HexFormat;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class AuthTokenService {
@@ -42,6 +46,7 @@ public class AuthTokenService {
     private final byte[] signingKey;
     private final ObjectMapper mapper;
     private final UserRepository users;
+    private final Map<String, Long> revokedTokens = new ConcurrentHashMap<>();
 
     public AuthTokenService(
             @Value("${APP_AUTH_SECRET:}") String configuredSecret,
@@ -87,6 +92,7 @@ public class AuthTokenService {
         ObjectNode claims = mapper.createObjectNode()
                 .put("sub", user.getUserUuid())
                 .put("iss", "hotel-booking")
+                .put("jti", UUID.randomUUID().toString())
                 .put("iat", now)
                 .put("exp", now + LIFETIME_SECONDS);
 
@@ -160,6 +166,9 @@ public class AuthTokenService {
                 return Optional.empty();
             }
 
+            if (isRevoked(token, claims, now)) {
+                return Optional.empty();
+            }
 
             // FR-82: Chan token cua tai khoan da bi khoa
             return users.findByUserUuid(uuid)
@@ -167,6 +176,65 @@ public class AuthTokenService {
 
         } catch (Exception ex) {
             return Optional.empty();
+        }
+    }
+
+    /**
+     * FR-3: Thu hồi JWT hiện tại khi người dùng đăng xuất.
+     */
+    public boolean revoke(String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return false;
+        }
+        String token = authorizationHeader.substring(7).trim();
+        String[] segments = token.split("\\.", -1);
+        if (segments.length != 3 || !HEADER.equals(segments[0])) {
+            return false;
+        }
+        try {
+            String signed = segments[0] + "." + segments[1];
+            if (!MessageDigest.isEqual(sign(signed), DECODER.decode(segments[2]))) {
+                return false;
+            }
+            JsonNode claims = mapper.readTree(DECODER.decode(segments[1]));
+            long now = Instant.now().getEpochSecond();
+            long exp = claims.path("exp").asLong(now + LIFETIME_SECONDS);
+            if (exp <= now) {
+                return true;
+            }
+            String key = revocationKey(token, claims);
+            revokedTokens.put(key, exp);
+            cleanupExpiredRevocations(now);
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private boolean isRevoked(String token, JsonNode claims, long now) {
+        cleanupExpiredRevocations(now);
+        String key = revocationKey(token, claims);
+        Long exp = revokedTokens.get(key);
+        return exp != null && exp > now;
+    }
+
+    private String revocationKey(String token, JsonNode claims) {
+        String jti = claims.path("jti").asText("");
+        if (!jti.isBlank()) {
+            return "jti:" + jti;
+        }
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(StandardCharsets.UTF_8));
+            return "sha:" + HexFormat.of().formatHex(digest);
+        } catch (Exception ex) {
+            return "raw:" + token.hashCode();
+        }
+    }
+
+    private void cleanupExpiredRevocations(long now) {
+        if (revokedTokens.size() > 1000) {
+            revokedTokens.entrySet().removeIf(e -> e.getValue() <= now);
         }
     }
 

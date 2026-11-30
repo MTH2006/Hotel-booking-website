@@ -1,9 +1,16 @@
 package com.hotelbooking.controller;
 
 import com.hotelbooking.model.Booking;
+import com.hotelbooking.model.Payment;
 import com.hotelbooking.model.User;
 import com.hotelbooking.security.AccessControlService;
 import com.hotelbooking.service.BookingService;
+<<<<<<< Updated upstream
+=======
+import com.hotelbooking.service.PaymentService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+>>>>>>> Stashed changes
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +26,16 @@ public class StaffBookingController {
 
     private final BookingService bookingService;
     private final AccessControlService accessControl;
+    private PaymentService paymentService;
 
     public StaffBookingController(BookingService bookingService, AccessControlService accessControl) {
         this.bookingService = bookingService;
         this.accessControl = accessControl;
+    }
+
+    @Autowired(required = false)
+    public void setPaymentService(PaymentService paymentService) {
+        this.paymentService = paymentService;
     }
 
     private boolean isStaffOrAdmin(String authorization) {
@@ -134,7 +147,7 @@ public class StaffBookingController {
         }
     }
 
-    // FR-77: Quản lý nhận phòng (Check-in)
+    // FR-77: Quản lý nhận phòng (Check-in) - chỉ hợp lệ khi đơn đang CONFIRMED
     @PatchMapping("/{id}/check-in")
     public ResponseEntity<?> checkIn(
             @PathVariable String id,
@@ -143,14 +156,32 @@ public class StaffBookingController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Từ chối truy cập."));
         }
         try {
+<<<<<<< Updated upstream
             Booking b = updateBookingStatus(id, Booking.BookingStatus.CHECKED_IN, "Khách hàng đã làm thủ tục nhận phòng.");
             return ResponseEntity.ok(Map.of("status", "success", "message", "Check-in thành công!", "booking", b));
+=======
+            Booking existing = resolveBooking(id);
+            if (existing == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt phòng."));
+            }
+            if (!Booking.BookingStatus.CONFIRMED.equalsIgnoreCase(existing.getStatus())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "message", "Chỉ có thể check-in đơn ở trạng thái CONFIRMED (hiện tại: " + existing.getStatus() + ")."));
+            }
+            String timeStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            Booking b = updateBookingStatus(id, Booking.BookingStatus.CHECKED_IN, "Check-in lúc " + timeStr);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Check-in thành công!",
+                    "booking", b
+            ));
+>>>>>>> Stashed changes
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
 
-    // FR-78: Quản lý trả phòng (Check-out)
+    // FR-78: Quản lý trả phòng (Check-out) - chỉ hợp lệ khi khách đã CHECKED_IN
     @PatchMapping("/{id}/check-out")
     public ResponseEntity<?> checkOut(
             @PathVariable String id,
@@ -159,10 +190,73 @@ public class StaffBookingController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Từ chối truy cập."));
         }
         try {
+<<<<<<< Updated upstream
             Booking b = updateBookingStatus(id, Booking.BookingStatus.COMPLETED, "Khách hàng đã làm thủ tục trả phòng.");
             return ResponseEntity.ok(Map.of("status", "success", "message", "Check-out thành công!", "booking", b));
+=======
+            Booking existing = resolveBooking(id);
+            if (existing == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt phòng."));
+            }
+            if (!Booking.BookingStatus.CHECKED_IN.equalsIgnoreCase(existing.getStatus())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "message", "Chỉ có thể check-out đơn đã CHECKED_IN (hiện tại: " + existing.getStatus() + ")."));
+            }
+            String timeStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            Booking b = updateBookingStatus(id, Booking.BookingStatus.COMPLETED, "Check-out lúc " + timeStr);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Check-out thành công!",
+                    "booking", b
+            ));
+>>>>>>> Stashed changes
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    // FR-40: Nhân viên xác nhận thu tiền thanh toán tại quầy khách sạn
+    @PostMapping("/{id}/collect-payment")
+    public ResponseEntity<?> collectHotelPayment(
+            @PathVariable String id,
+            @RequestBody(required = false) Map<String, String> body,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (!isStaffOrAdmin(authorization)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Từ chối truy cập."));
+        }
+        if (paymentService == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", "Dịch vụ thanh toán chưa sẵn sàng."));
+        }
+        Booking existing = resolveBooking(id);
+        if (existing == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt phòng."));
+        }
+        try {
+            String method = body != null ? body.get("paymentMethod") : "CASH_ON_ARRIVAL";
+            String note = body != null ? body.get("note") : null;
+            Payment payment = paymentService.collectPaymentAtHotel(existing.getBookingId(), method, note);
+            Booking updated = bookingService.getBookingById(existing.getBookingId());
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Đã xác nhận thu tiền tại khách sạn thành công!",
+                    "payment", payment,
+                    "booking", updated
+            ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    private Booking resolveBooking(String id) {
+        try {
+            return bookingService.getBookingById(Long.parseLong(id));
+        } catch (java.util.NoSuchElementException ex) {
+            return null;
+        } catch (NumberFormatException e) {
+            return bookingService.getBookingById(id);
         }
     }
 

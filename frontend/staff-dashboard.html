@@ -121,6 +121,10 @@
           <span class="icon">💬</span> Tiếp nhận AI Handoff
           <span class="nav-badge" id="sidebarHandoffBadge">0</span>
         </div>
+        <div class="nav-item" onclick="showStaffTab('tabStaffSupport', this)">
+          <span class="icon">🎫</span> Yêu cầu hỗ trợ
+          <span class="nav-badge" id="sidebarSupportBadge">0</span>
+        </div>
         <div class="nav-item" onclick="showStaffTab('tabStaffShift', this)">
           <span class="icon">📝</span> Ghi chú & Bàn giao ca
         </div>
@@ -349,6 +353,31 @@
           </div>
         </section>
 
+        <!-- 7b. QUẢN LÝ YÊU CẦU HỖ TRỢ KHÁCH HÀNG [FR-95] -->
+        <section id="tabStaffSupport" class="staff-tab-view">
+          <div class="panel-box">
+            <div class="panel-header">
+              <div class="panel-title">Danh Sách Yêu Cầu Hỗ Trợ Khách Hàng</div>
+              <button class="topbar-btn" onclick="loadAllStaffData()">🔄 Tải lại</button>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã YC</th>
+                  <th>Khách Hàng</th>
+                  <th>Tiêu Đề / Nội Dung</th>
+                  <th>Mã Đơn</th>
+                  <th>Trạng Thái</th>
+                  <th>Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody id="staffSupportTableBody">
+                <tr><td colspan="6" style="text-align:center; color:#7e776f;">Đang tải yêu cầu hỗ trợ...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- 8. GHI CHÚ CA LÀM -->
         <section id="tabStaffShift" class="staff-tab-view">
           <div class="panel-box">
@@ -395,7 +424,7 @@
         </div>
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label style="font-size:13px; color:var(--text-secondary, #b5aea4); font-weight:600;">Mật Khẩu</label>
-          <input type="password" id="staffLoginPassword" value="password123" required style="background:var(--bg-card, #231f1c); border:1px solid var(--border-light, #443c35); color:#fff; padding:11px 14px; border-radius:8px; font-size:13px;">
+          <input type="password" id="staffLoginPassword" value="Password@123" required style="background:var(--bg-card, #231f1c); border:1px solid var(--border-light, #443c35); color:#fff; padding:11px 14px; border-radius:8px; font-size:13px;">
         </div>
 
         <button type="submit" id="btnStaffSubmitLogin" style="background:#2563eb; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer; margin-top:6px;">
@@ -420,6 +449,7 @@
     let allBookings = [];
     let allRooms = [];
     let allHandoffs = [];
+    let allSupportRequests = [];
 
     function getAuthToken() { return localStorage.getItem('token') || (JSON.parse(localStorage.getItem('hotel_user') || '{}').token); }
 
@@ -556,7 +586,7 @@
 
     function quickFillStaffLogin() {
       document.getElementById('staffLoginEmail').value = 'staff@hotelbooking.com';
-      document.getElementById('staffLoginPassword').value = 'password123';
+      document.getElementById('staffLoginPassword').value = 'Password@123';
     }
 
     async function loadAllStaffData() {
@@ -577,16 +607,18 @@
         }
       } catch (e) { console.error('Error bookings:', e); }
 
-      // 2. Load Rooms
+      // 2. Load All Rooms across hotels [FR-69]
       try {
-        const resR = await fetch(`${API_BASE}/hotels/1/rooms`);
+        const resR = await fetch(`${API_BASE}/rooms`, { headers });
         if (resR.ok) {
           allRooms = await resR.json();
           renderRoomsStatusGrid();
+          const avail = allRooms.filter(r => (r.status || 'AVAILABLE').toUpperCase() === 'AVAILABLE').length;
+          document.getElementById('kpiAvailableRooms').innerText = avail;
         }
       } catch (e) { console.error('Error rooms:', e); }
 
-      // 3. Load Handoffs
+      // 3. Load AI Handoffs
       try {
         const resH = await fetch(`${API_BASE}/ai/staff/handoffs`, { headers });
         if (resH.ok) {
@@ -597,6 +629,38 @@
           document.getElementById('kpiPendingHandoffs').innerText = pending;
         }
       } catch (e) { console.error('Error handoffs:', e); }
+
+      // 4. Load Customer Support Requests [FR-95]
+      try {
+        const resS = await fetch(`${API_BASE}/support/requests`, { headers });
+        if (resS.ok) {
+          allSupportRequests = await resS.json();
+          renderStaffSupportTable();
+          const pendingSup = allSupportRequests.filter(s => s.status === 'PENDING').length;
+          const badge = document.getElementById('sidebarSupportBadge');
+          if (badge) badge.innerText = pendingSup;
+        }
+      } catch (e) { console.error('Error support requests:', e); }
+    }
+
+    function renderStaffBookingActions(b) {
+      const id = escapeHtml(b.bookingId);
+      const btns = [];
+      if (b.status === 'PENDING') {
+        btns.push(`<button class="btn-sm-action btn-confirm" onclick="staffConfirmBooking('${id}')">Xác nhận</button>`);
+        btns.push(`<button class="btn-sm-action" style="background:#ef4444;color:#fff;" onclick="staffRejectBooking('${id}')">Từ chối</button>`);
+      }
+      if (b.status === 'CONFIRMED') {
+        btns.push(`<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${id}')">Check-in</button>`);
+        btns.push(`<button class="btn-sm-action" style="background:#ef4444;color:#fff;" onclick="staffCancelBooking('${id}')">Hủy đơn</button>`);
+      }
+      if (b.status === 'CHECKED_IN') {
+        btns.push(`<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${id}')">Check-out</button>`);
+      }
+      if (b.paymentStatus !== 'PAID' && b.status !== 'CANCELLED') {
+        btns.push(`<button class="btn-sm-action" style="background:#10b981;color:#fff;" onclick="staffCollectPayment('${id}')">Thu tiền</button>`);
+      }
+      return btns.join(' ') || '<span style="color:#7e776f;font-size:12px;">Hoàn tất</span>';
     }
 
     function updateKPIs() {
@@ -608,23 +672,20 @@
 
     function renderDashboardBookings() {
       const tbody = document.getElementById('dashboardRecentBookings');
-      const recent = allBookings.slice(0, 5);
+      const recent = allBookings.slice(0, 6);
       if (recent.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#7e776f;">Không có đơn đặt phòng nào.</td></tr>';
         return;
       }
       tbody.innerHTML = recent.map(b => `
         <tr>
-          <td><strong>${b.bookingId}</strong></td>
-          <td><strong>${escapeHtml(b.guestName)}</strong><br><small style="color:#94a3b8;">${b.guestPhone}</small></td>
-          <td>${escapeHtml(b.hotelName)}<br><small style="color:#94a3b8;">${escapeHtml(b.roomType)}</small></td>
-          <td>${b.checkIn} → ${b.checkOut}</td>
-          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
-          <td><span class="room-status-badge status-${b.status === 'CONFIRMED' ? 'available' : (b.status === 'CHECKED_IN' ? 'occupied' : 'cleaning')}">${b.status}</span></td>
-          <td>
-            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button>` : ''}
-            ${b.status === 'CHECKED_IN' ? `<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${b.bookingId}')">Check-out</button>` : ''}
-          </td>
+          <td><strong>${escapeHtml(b.bookingId)}</strong></td>
+          <td><strong>${escapeHtml(b.guestName)}</strong><br><small style="color:#94a3b8;">${escapeHtml(b.guestPhone || '')}</small></td>
+          <td>${escapeHtml(b.hotelName)}<br><small style="color:#94a3b8;">${escapeHtml(b.roomType)} (${b.roomCount || 1} phòng)</small></td>
+          <td>${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</td>
+          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong><br><small style="color:#94a3b8;">${escapeHtml(b.paymentStatus || 'UNPAID')}</small></td>
+          <td><span class="room-status-badge status-${b.status === 'CONFIRMED' ? 'available' : (b.status === 'CHECKED_IN' ? 'occupied' : 'cleaning')}">${escapeHtml(b.status)}</span></td>
+          <td>${renderStaffBookingActions(b)}</td>
         </tr>
       `).join('');
     }
@@ -637,17 +698,14 @@
       }
       tbody.innerHTML = list.map(b => `
         <tr>
-          <td><strong>${b.bookingId}</strong></td>
+          <td><strong>${escapeHtml(b.bookingId)}</strong></td>
           <td><strong>${escapeHtml(b.guestName)}</strong></td>
           <td>${escapeHtml(b.guestPhone)}<br><small style="color:#94a3b8;">${escapeHtml(b.guestEmail)}</small></td>
-          <td>${escapeHtml(b.hotelName)} - ${escapeHtml(b.roomType)}</td>
-          <td>${b.checkIn} → ${b.checkOut}</td>
-          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
-          <td><span class="room-status-badge">${b.status}</span></td>
-          <td>
-            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button>` : ''}
-            ${b.status === 'CHECKED_IN' ? `<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${b.bookingId}')">Check-out</button>` : ''}
-          </td>
+          <td>${escapeHtml(b.hotelName)} - ${escapeHtml(b.roomType)} (${b.roomCount || 1}P)</td>
+          <td>${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</td>
+          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong><br><small style="color:#94a3b8;">${escapeHtml(b.paymentStatus || 'UNPAID')}</small></td>
+          <td><span class="room-status-badge">${escapeHtml(b.status)}</span></td>
+          <td>${renderStaffBookingActions(b)}</td>
         </tr>
       `).join('');
     }
@@ -698,11 +756,11 @@
       }).join('');
     }
 
-    function renderGuestsList() {
+    function renderGuestsList(filterQuery = '') {
       const tbody = document.getElementById('guestsTableBody');
       const guestMap = new Map();
       allBookings.forEach(b => {
-        const key = b.guestEmail || b.guestPhone;
+        const key = b.guestEmail || b.guestPhone || b.bookingId;
         if (!guestMap.has(key)) {
           guestMap.set(key, { name: b.guestName, email: b.guestEmail, phone: b.guestPhone, count: 0, total: 0 });
         }
@@ -711,9 +769,14 @@
         g.total += (b.totalPrice || 0);
       });
 
-      const list = Array.from(guestMap.values());
+      const q = (filterQuery || '').trim().toLowerCase();
+      const list = Array.from(guestMap.values()).filter(g =>
+        !q || (g.name || '').toLowerCase().includes(q)
+          || (g.email || '').toLowerCase().includes(q)
+          || (g.phone || '').toLowerCase().includes(q)
+      );
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#7e776f;">Chưa có dữ liệu khách hàng.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#7e776f;">Không có dữ liệu khách hàng phù hợp.</td></tr>';
         return;
       }
       tbody.innerHTML = list.map(g => `
@@ -725,6 +788,100 @@
           <td><strong>${g.total.toLocaleString()} VNĐ</strong></td>
         </tr>
       `).join('');
+    }
+
+    function renderStaffSupportTable() {
+      const tbody = document.getElementById('staffSupportTableBody');
+      if (!tbody) return;
+      if (!allSupportRequests.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#7e776f;">Chưa có yêu cầu hỗ trợ nào.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allSupportRequests.map(s => `
+        <tr>
+          <td><strong>#${s.id}</strong></td>
+          <td><strong>${escapeHtml(s.customerName || s.fullName || s.name || 'Khách hàng')}</strong><br><small style="color:#94a3b8;">${escapeHtml(s.customerEmail || s.email || '')}</small></td>
+          <td><strong>${escapeHtml(s.subject || s.category || 'Hỗ trợ')}</strong><br><small style="color:#cbd5e1;">${escapeHtml(s.message || s.content || '')}</small></td>
+          <td>${escapeHtml(s.bookingId || '—')}</td>
+          <td><span class="room-status-badge">${escapeHtml(s.status)}</span></td>
+          <td>
+            ${s.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="acceptSupportReq(${s.id})">Tiếp nhận</button>` : ''}
+            ${s.status !== 'RESOLVED' ? `<button class="btn-sm-action btn-checkin" onclick="resolveSupportReq(${s.id})">Hoàn tất</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function staffConfirmBooking(bookingId) {
+      if (!confirm(`Xác nhận đơn đặt phòng ${bookingId}?`)) return;
+      const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/confirm`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${getAuthToken()}` }
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Đã xử lý.');
+      loadAllStaffData();
+    }
+
+    async function staffRejectBooking(bookingId) {
+      const reason = prompt(`Nhập lý do từ chối đơn ${bookingId}:`, 'Hết phòng khả dụng');
+      if (!reason) return;
+      const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/reject`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason })
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Đã từ chối đơn.');
+      loadAllStaffData();
+    }
+
+    async function staffCancelBooking(bookingId) {
+      const reason = prompt(`Nhập lý do hủy đơn ${bookingId}:`, 'Hủy theo yêu cầu khách hàng');
+      if (!reason) return;
+      const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason })
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Đã hủy đơn.');
+      loadAllStaffData();
+    }
+
+    async function staffCollectPayment(bookingId) {
+      if (!confirm(`Xác nhận đã thu đủ tiền thanh toán tại quầy cho đơn ${bookingId}?`)) return;
+      const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/collect-payment`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentMethod: 'CASH_ON_ARRIVAL', note: 'Lễ tân xác nhận thu tiền tại quầy' })
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Đã ghi nhận thanh toán.');
+      loadAllStaffData();
+    }
+
+    async function acceptSupportReq(id) {
+      const res = await fetch(`${API_BASE}/support/requests/${id}/accept`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${getAuthToken()}` }
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Đã tiếp nhận yêu cầu.');
+      loadAllStaffData();
+    }
+
+    async function resolveSupportReq(id) {
+      const responseMessage = prompt('Nhập nội dung phản hồi cho khách hàng:', 'Yêu cầu của quý khách đã được bộ phận CSKH xử lý.');
+      if (!responseMessage) return;
+      const res = await fetch(`${API_BASE}/support/requests/${id}/resolve`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ responseMessage })
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Đã đóng yêu cầu hỗ trợ.');
+      loadAllStaffData();
     }
 
     function renderHandoffTable() {
@@ -836,12 +993,27 @@
       `;
     }
 
-    function filterBookings() {
-      const kw = document.getElementById('bookingSearchInput').value.trim().toLowerCase();
+    async function filterBookings() {
+      const kw = document.getElementById('bookingSearchInput').value.trim();
       const st = document.getElementById('bookingStatusSelect').value;
+      const token = getAuthToken();
+      try {
+        const params = new URLSearchParams();
+        if (kw) params.set('keyword', kw);
+        if (st) params.set('status', st);
+        const res = await fetch(`${API_BASE}/staff/bookings/search?${params.toString()}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const d = await res.json();
+          renderFullBookings(d.data || []);
+          return;
+        }
+      } catch (e) { console.warn('Search fallback:', e); }
 
+      const lowKw = kw.toLowerCase();
       const filtered = allBookings.filter(b => {
-        const matchKw = !kw || b.bookingId.toLowerCase().includes(kw) || b.guestName.toLowerCase().includes(kw) || (b.guestPhone && b.guestPhone.includes(kw));
+        const matchKw = !lowKw || (b.bookingId || '').toLowerCase().includes(lowKw) || (b.guestName || '').toLowerCase().includes(lowKw) || (b.guestPhone && b.guestPhone.includes(kw));
         const matchSt = !st || b.status === st;
         return matchKw && matchSt;
       });
@@ -849,8 +1021,8 @@
     }
 
     function filterGuests() {
-      const q = document.getElementById('guestSearchInput').value.trim().toLowerCase();
-      // Refilters guest table
+      const q = document.getElementById('guestSearchInput').value.trim();
+      renderGuestsList(q);
     }
 
     function saveShiftNote() {
@@ -875,15 +1047,23 @@
         'tabStaffRooms': 'Tình Trạng & Sơ Đồ Buồng Phòng',
         'tabStaffGuests': 'Tra Cứu Thông Tin Khách Hàng',
         'tabStaffHandoff': 'Phiếu Hỗ Trợ Chuyển Tiếp Từ AI',
+        'tabStaffSupport': 'Yêu Cầu Hỗ Trợ Khách Hàng',
         'tabStaffShift': 'Nhật Ký & Bàn Giao Ca Trực',
         'tabStaffProfile': 'Hồ Sơ Nhân Viên'
       };
       document.getElementById('topbarTitle').innerText = titles[tabId] || 'Staff Workspace';
     }
 
-    function logoutStaff() {
+    async function logoutStaff() {
+      const token = getAuthToken();
+      if (token) {
+        try {
+          await fetch(`${API_BASE}/auth/logout`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+        } catch (e) {}
+      }
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      localStorage.removeItem('hotel_user');
       window.location.href = '/index.html';
     }
 

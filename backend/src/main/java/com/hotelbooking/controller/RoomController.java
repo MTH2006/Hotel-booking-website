@@ -2,13 +2,16 @@ package com.hotelbooking.controller;
 
 import com.hotelbooking.model.Room;
 import com.hotelbooking.model.User;
-import com.hotelbooking.repository.RoomRepository;
 import com.hotelbooking.security.AccessControlService;
+import com.hotelbooking.service.RoomService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -16,95 +19,135 @@ import java.util.Optional;
 @CrossOrigin(origins = "*")
 public class RoomController {
 
-    private final RoomRepository roomRepository;
+    private final RoomService roomService;
     private final AccessControlService accessControl;
 
-    public RoomController(RoomRepository roomRepository, AccessControlService accessControl) {
-        this.roomRepository = roomRepository;
+    public RoomController(RoomService roomService, AccessControlService accessControl) {
+        this.roomService = roomService;
         this.accessControl = accessControl;
     }
 
-    // FR-63 & FR-17: Lấy danh sách hạng phòng theo khách sạn
+    // FR-63 & FR-15..FR-18: Lấy danh sách hạng phòng theo khách sạn (hỗ trợ lọc & kiểm tra ngày)
     @GetMapping("/hotels/{hotelId}/rooms")
-    public ResponseEntity<List<Room>> getRoomsByHotel(@PathVariable Long hotelId) {
-        List<Room> rooms = roomRepository.findByHotelId(hotelId);
-        return ResponseEntity.ok(rooms);
+    public ResponseEntity<?> getRoomsByHotel(
+            @PathVariable Long hotelId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+            @RequestParam(required = false) Integer guests,
+            @RequestParam(required = false) Long minPrice,
+            @RequestParam(required = false) Long maxPrice,
+            @RequestParam(required = false) String bedType,
+            @RequestParam(required = false) String amenity) {
+
+        boolean hasFilter = checkIn != null || checkOut != null || guests != null
+                || minPrice != null || maxPrice != null
+                || (bedType != null && !bedType.isBlank())
+                || (amenity != null && !amenity.isBlank());
+        if (hasFilter) {
+            return ResponseEntity.ok(roomService.searchAndFilterRooms(
+                    hotelId, null, checkIn, checkOut, guests, minPrice, maxPrice, bedType, amenity));
+        }
+        return ResponseEntity.ok(roomService.getRoomsByHotel(hotelId));
     }
 
-    // FR-18 & FR-64: Lấy chi tiết 1 hạng phòng
+    // FR-15 & FR-16: Tìm kiếm và lọc phòng khả dụng toàn hệ thống
+    @GetMapping("/rooms/search")
+    public ResponseEntity<List<Map<String, Object>>> searchRooms(
+            @RequestParam(required = false) Long hotelId,
+            @RequestParam(required = false) String destination,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+            @RequestParam(required = false) Integer guests,
+            @RequestParam(required = false) Long minPrice,
+            @RequestParam(required = false) Long maxPrice,
+            @RequestParam(required = false) String bedType,
+            @RequestParam(required = false) String amenity) {
+        return ResponseEntity.ok(roomService.searchAndFilterRooms(
+                hotelId, destination, checkIn, checkOut, guests, minPrice, maxPrice, bedType, amenity));
+    }
+
+    // FR-18: Kiểm tra tình trạng phòng trống theo khoảng ngày & số lượng phòng
+    @GetMapping("/rooms/{id}/availability")
+    public ResponseEntity<Map<String, Object>> checkAvailability(
+            @PathVariable Long id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+            @RequestParam(defaultValue = "1") int roomCount) {
+        return ResponseEntity.ok(roomService.checkRoomAvailability(id, checkIn, checkOut, roomCount));
+    }
+
+    // FR-17 & FR-64: Lấy chi tiết 1 hạng phòng
     @GetMapping("/rooms/{id}")
     public ResponseEntity<Room> getRoomById(@PathVariable Long id) {
-        return roomRepository.findById(id)
+        return roomService.getRoomById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // FR-64, FR-65, FR-66: Thêm mới hạng phòng (Admin / Manager)
+    // Admin/Staff lấy tất cả phòng across mọi khách sạn
+    @GetMapping("/rooms")
+    public ResponseEntity<?> getAllRooms(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        Optional<User> user = accessControl.authenticate(authorization);
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!accessControl.isStaffOrAdmin(user.get())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        return ResponseEntity.ok(roomService.getAllRooms());
+    }
+
+    // FR-63, FR-65, FR-66: Thêm mới hạng phòng (Admin / Manager)
     @PostMapping("/hotels/{hotelId}/rooms")
-    public ResponseEntity<Room> createRoom(
+    public ResponseEntity<?> createRoom(
             @PathVariable Long hotelId,
             @RequestBody Room room,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         Optional<User> user = accessControl.authenticate(authorization);
-        if (user.isEmpty() || (!accessControl.isAdmin(user.get()) && !"MANAGER".equalsIgnoreCase(user.get().getRole()))) {
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!accessControl.isManagerOrAdmin(user.get())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
-        room.setId(null);
-        room.setHotelId(hotelId);
-        if (room.getStatus() == null) room.setStatus("AVAILABLE");
-        if (room.getIsActive() == null) room.setIsActive(true);
-        Room saved = roomRepository.save(room);
+        Room saved = roomService.createRoom(hotelId, room);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
-    // FR-65, FR-67, FR-68: Cập nhật thông tin hạng phòng
+    // FR-64, FR-65, FR-67, FR-68: Cập nhật thông tin hạng phòng
     @PutMapping({"/rooms/{id}", "/hotels/rooms/{id}"})
-    public ResponseEntity<Room> updateRoom(
+    public ResponseEntity<?> updateRoom(
             @PathVariable Long id,
             @RequestBody Room update,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         Optional<User> user = accessControl.authenticate(authorization);
-        if (user.isEmpty() || (!accessControl.isAdmin(user.get()) && !"MANAGER".equalsIgnoreCase(user.get().getRole()))) {
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!accessControl.isManagerOrAdmin(user.get())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
-        Optional<Room> existingOpt = roomRepository.findById(id);
-        if (existingOpt.isEmpty()) return ResponseEntity.notFound().build();
-
-        Room existing = existingOpt.get();
-        if (update.getRoomType() != null) existing.setRoomType(update.getRoomType());
-        if (update.getPricePerNight() != null) existing.setPricePerNight(update.getPricePerNight());
-        if (update.getCapacity() != null) existing.setCapacity(update.getCapacity());
-        if (update.getTotalRooms() != null) existing.setTotalRooms(update.getTotalRooms());
-        if (update.getAreaSqm() != null) existing.setAreaSqm(update.getAreaSqm());
-        if (update.getBedType() != null) existing.setBedType(update.getBedType());
-        if (update.getAmenities() != null) existing.setAmenities(update.getAmenities());
-        if (update.getImageUrl() != null) existing.setImageUrl(update.getImageUrl());
-        if (update.getStatus() != null) existing.setStatus(update.getStatus());
-        if (update.getIsActive() != null) existing.setIsActive(update.getIsActive());
-        if (update.getDescription() != null) existing.setDescription(update.getDescription());
-
-        return ResponseEntity.ok(roomRepository.save(existing));
+        return ResponseEntity.ok(roomService.updateRoom(id, update));
     }
 
-    // FR-69: Cập nhật trạng thái hoạt động của phòng (AVAILABLE, MAINTENANCE, DIRTY...)
+    // FR-69: Cập nhật trạng thái hoạt động của phòng (hỗ trợ cả ?status= và JSON body {status})
     @PatchMapping("/rooms/{id}/status")
-    public ResponseEntity<Room> updateRoomStatus(
+    public ResponseEntity<?> updateRoomStatus(
             @PathVariable Long id,
-            @RequestParam String status,
+            @RequestParam(required = false) String status,
+            @RequestBody(required = false) Map<String, String> body,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         Optional<User> user = accessControl.authenticate(authorization);
-        if (user.isEmpty() || !accessControl.isStaffOrAdmin(user.get())) {
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!accessControl.isStaffOrAdmin(user.get())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
-        Optional<Room> existingOpt = roomRepository.findById(id);
-        if (existingOpt.isEmpty()) return ResponseEntity.notFound().build();
-
-        Room existing = existingOpt.get();
-        existing.setStatus(status.toUpperCase());
-        return ResponseEntity.ok(roomRepository.save(existing));
+        String effectiveStatus = (status != null && !status.isBlank())
+                ? status
+                : (body != null ? body.get("status") : null);
+        return ResponseEntity.ok(roomService.updateRoomStatus(id, effectiveStatus));
     }
 
     // FR-70: Xóa hoặc ngừng kinh doanh hạng phòng
@@ -113,15 +156,13 @@ public class RoomController {
             @PathVariable Long id,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         Optional<User> user = accessControl.authenticate(authorization);
-        if (user.isEmpty() || (!accessControl.isAdmin(user.get()) && !"MANAGER".equalsIgnoreCase(user.get().getRole()))) {
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!accessControl.isManagerOrAdmin(user.get())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
-        if (!roomRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        roomRepository.deleteById(id);
+        roomService.deleteRoom(id);
         return ResponseEntity.noContent().build();
     }
 }
-

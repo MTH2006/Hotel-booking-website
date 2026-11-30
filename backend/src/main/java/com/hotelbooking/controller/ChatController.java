@@ -375,6 +375,42 @@ public class ChatController {
         return ResponseEntity.ok(assigned);
     }
 
+    /**
+     * Xem lịch sử tin nhắn của một hội thoại cho STAFF/ADMIN (dùng cho màn hình Nhân viên Hỗ trợ).
+     */
+    @GetMapping("/staff/conversations/{conversationId}/messages")
+    public ResponseEntity<?> getStaffConversationMessages(
+            @PathVariable Long conversationId,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+
+        Optional<User> userOpt = accessControl.authenticate(authorization);
+        if (userOpt.isEmpty() || !accessControl.isStaffOrAdmin(userOpt.get())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Chỉ nhân viên hoặc quản trị viên mới có quyền truy cập."));
+        }
+
+        Optional<AiConversation> convOpt = conversationRepo.findById(conversationId);
+        if (convOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        User staff = userOpt.get();
+        AiConversation conv = convOpt.get();
+        boolean isAdmin = accessControl.isAdmin(staff);
+        boolean isAssigned = staff.getId() != null && staff.getId().equals(conv.getAssignedStaffId());
+        boolean hasOpenHandoff = handoffRepo.findAll().stream()
+                .anyMatch(h -> conversationId.equals(h.getConversationId())
+                        && ("PENDING".equalsIgnoreCase(h.getStatus())
+                            || (staff.getId() != null && staff.getId().equals(h.getAssignedStaffId()))));
+
+        if (!isAdmin && !isAssigned && !hasOpenHandoff) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn chưa được phân công xử lý hội thoại này."));
+        }
+
+        return ResponseEntity.ok(messageRepo.findByConversationIdOrderByCreatedAtAsc(conv.getId()));
+    }
+
     // =========================================================================
     // 3. ADMIN ONLY ENDPOINTS (/api/ai/admin/** & /api/ai/knowledge/**)
     // =========================================================================

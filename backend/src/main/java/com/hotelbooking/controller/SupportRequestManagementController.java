@@ -41,7 +41,12 @@ public class SupportRequestManagementController {
             return ResponseEntity.status(401).build();
         }
 
+<<<<<<< Updated upstream
         if (!accessControl.isManagerOrAdmin(currentUser.get())) {
+=======
+        // FR-95: Cho phep STAFF, MANAGER hoac ADMIN xem yeu cau
+        if (!hasSupportManagementAccess(currentUser.get())) {
+>>>>>>> Stashed changes
             return ResponseEntity.status(403).build();
         }
 
@@ -49,7 +54,7 @@ public class SupportRequestManagementController {
         return ResponseEntity.ok(requests);
     }
     
-    // FR-95: ADMIN hoac MANAGER tiep nhan yeu cau ho tro
+    // FR-95: STAFF, MANAGER hoac ADMIN tiep nhan yeu cau ho tro
     @PutMapping("/{requestId}/accept")
     public ResponseEntity<?> acceptSupportRequest(
             @PathVariable Long requestId,
@@ -63,7 +68,12 @@ public class SupportRequestManagementController {
             return ResponseEntity.status(401).build();
         }
 
+<<<<<<< Updated upstream
         if (!accessControl.isManagerOrAdmin(currentUser.get())) {
+=======
+        // FR-95: Cho phep STAFF, MANAGER hoac ADMIN tiep nhan yeu cau
+        if (!hasSupportManagementAccess(currentUser.get())) {
+>>>>>>> Stashed changes
             return ResponseEntity.status(403).build();
         }
 
@@ -98,7 +108,7 @@ public class SupportRequestManagementController {
             return ResponseEntity.status(401).build();
         }
 
-        if (!accessControl.isManagerOrAdmin(currentUser.get())) {
+        if (!hasSupportManagementAccess(currentUser.get())) {
             return ResponseEntity.status(403).build();
         }
 
@@ -115,5 +125,9 @@ public class SupportRequestManagementController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
+    }
+
+    private boolean hasSupportManagementAccess(User user) {
+        return accessControl.isStaffOrAdmin(user) || accessControl.isManagerOrAdmin(user);
     }
 }
