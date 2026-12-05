@@ -314,4 +314,94 @@ class Batch4EndToEndFlowsIntegrationTest {
 
         assertNotNull(resolved.getResolvedAt());
     }
+        // FR-84: Kiem tra quyen truy cap API ADMIN
+    @Test
+    void shouldEnforceAdminAccessControl() throws Exception {
+
+        mockMvc.perform(get("/api/admin/users"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenCustomer))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+    }
+
+    // FR-82, FR-84: Chan token cua tai khoan bi khoa
+    @Test
+    void shouldRejectTokenOfLockedAccount() throws Exception {
+
+        mockMvc.perform(get("/api/support/requests")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/status", staff.getId())
+                .param("active", "false")
+                .header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/support/requests")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/status", staff.getId())
+                .param("active", "true")
+                .header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+
+        User unlocked = userRepository
+                .findById(staff.getId()).orElseThrow();
+
+        assertTrue(unlocked.isActive());
+
+        String newToken = "Bearer " + tokenService.issue(unlocked);
+
+        mockMvc.perform(get("/api/support/requests")
+                .header("Authorization", newToken))
+                .andExpect(status().isOk());
+    }
+
+    // FR-83, FR-84: Ap dung quyen moi ngay sau khi thay doi
+    @Test
+    void shouldApplyUpdatedRoleImmediately() throws Exception {
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/role", staff.getId())
+                .header("Authorization", tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/role", staff.getId())
+                .header("Authorization", tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"STAFF\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isForbidden());
+    }
 }

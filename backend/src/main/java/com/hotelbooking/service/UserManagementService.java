@@ -88,19 +88,19 @@ public class UserManagementService {
 
             user.setName(name);
         }
-
-        // Cap nhat so dien thoai neu duoc cung cap
+            
+        // FR-81: Kiem tra va cap nhat so dien thoai
         if (request.getPhone() != null) {
-
             String phone = request.getPhone().trim();
-
+            String digits = phone.replaceAll("[^0-9]", "");
             if (phone.isEmpty()
                     || phone.length() > 20
-                    || !phone.matches("\\+?[0-9 -]{7,20}")) {
+                    || !phone.matches("\\+?[0-9 -]{7,20}")
+                    || digits.length() < 7) {
+
                 throw new IllegalArgumentException(
                         "So dien thoai khong hop le");
             }
-
             user.setPhone(phone);
         }
 
