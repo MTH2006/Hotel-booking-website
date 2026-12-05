@@ -1,4 +1,3 @@
-
 package com.hotelbooking.service;
 
 import com.hotelbooking.model.Booking;
@@ -21,7 +20,24 @@ public class BookingChangeNotificationPersistenceService {
         this.notificationService = notificationService;
         this.notificationRepository = notificationRepository;
     }
+    
+    // FR-93: Chi luu khi co thay doi
+    @Transactional
+    public java.util.Optional<CustomerNotification>
+            saveBookingUpdateIfChanged(
+                    Booking before,
+                    Booking after) {
 
+        if (!notificationService.hasBookingChanges(
+                before, after)) {
+            return java.util.Optional.empty();
+        }
+
+        return java.util.Optional.of(
+                saveBookingUpdateNotification(before, after)
+        );
+    }
+    
     // FR-93: Luu thong bao khi thong tin dat phong thay doi
     @Transactional
     public CustomerNotification saveBookingUpdateNotification(

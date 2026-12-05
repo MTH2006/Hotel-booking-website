@@ -200,4 +200,89 @@ class BookingChangeNotificationPersistenceServiceTest {
 
         return booking;
     }
+        // FR-93: Chi thay doi ghi chu dat phong
+    @Test
+    void shouldSaveNotificationWhenNotesChanged() {
+
+        Booking before = createBooking();
+        Booking after = createBooking();
+
+        after.setSpecialRequests("Can phong tang cao");
+
+        var result = service.saveBookingUpdateIfChanged(
+                before, after
+        );
+
+        assertTrue(result.isPresent());
+        assertEquals("BOOKING_UPDATED", result.get().getType());
+
+        assertTrue(result.get().getMessage()
+                .contains("Ghi chu dat phong da thay doi"));
+
+        verify(repository, times(1))
+                .save(any(CustomerNotification.class));
+    }
+
+    // FR-93: Thay doi so luong phong
+    @Test
+    void shouldSaveNotificationWhenRoomCountChanged() {
+
+        Booking before = createBooking();
+        Booking after = createBooking();
+
+        before.setRoomCount(1);
+        after.setRoomCount(2);
+
+        var result = service.saveBookingUpdateIfChanged(
+                before, after
+        );
+
+        assertTrue(result.isPresent());
+
+        assertTrue(result.get().getMessage()
+                .contains("So luong phong: 1 -> 2"));
+
+        verify(repository, times(1))
+                .save(any(CustomerNotification.class));
+    }
+
+    // FR-93: Thay doi dich vu bo sung
+    @Test
+    void shouldSaveNotificationWhenAddonsChanged() {
+
+        Booking before = createBooking();
+        Booking after = createBooking();
+
+        before.setAddonsJson("[]");
+        after.setAddonsJson("[\"BREAKFAST\"]");
+
+        var result = service.saveBookingUpdateIfChanged(
+                before, after
+        );
+
+        assertTrue(result.isPresent());
+
+        assertTrue(result.get().getMessage()
+                .contains("Dich vu bo sung da thay doi"));
+
+        verify(repository, times(1))
+                .save(any(CustomerNotification.class));
+    }
+
+    // FR-93: Khong tao thong bao khi du lieu khong doi
+    @Test
+    void shouldSkipNotificationWhenBookingUnchanged() {
+
+        Booking before = createBooking();
+        Booking after = createBooking();
+
+        var result = service.saveBookingUpdateIfChanged(
+                before, after
+        );
+
+        assertTrue(result.isEmpty());
+
+        verify(repository, never())
+                .save(any(CustomerNotification.class));
+    }
 }
