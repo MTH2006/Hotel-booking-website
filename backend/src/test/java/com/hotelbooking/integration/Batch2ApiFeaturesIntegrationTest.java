@@ -194,7 +194,57 @@ class Batch2ApiFeaturesIntegrationTest {
                 .andExpect(jsonPath("$.booking.roomCount").value(2))
                 .andExpect(jsonPath("$.booking.totalPrice").value(19200000L));
 
-        assertFalse(notificationRepository.findByUserIdOrderByCreatedAtDesc(customer1.getId()).isEmpty());
+        
+        // FR-93: Kiem tra thong bao cap nhat da duoc luu
+        long initialCount = notificationRepository
+                .findByUserIdOrderByCreatedAtDesc(customer1.getId())
+                .stream()
+                .filter(n -> bookingId.equals(n.getBookingId()))
+                .filter(n -> "BOOKING_UPDATED".equals(n.getType()))
+                .count();
+
+        assertEquals(1L, initialCount);
+
+        // FR-93: Chi thay doi ghi chu dat phong
+        mockMvc.perform(put("/api/bookings/{id}/modify", bookingId)
+                .header("Authorization", tokenCustomer1)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                        "guestNotes", "Can phong yen tinh"
+                ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.booking.specialRequests")
+                        .value("Can phong yen tinh"));
+
+        long afterChange = notificationRepository
+                .findByUserIdOrderByCreatedAtDesc(customer1.getId())
+                .stream()
+                .filter(n -> bookingId.equals(n.getBookingId()))
+                .filter(n -> "BOOKING_UPDATED".equals(n.getType()))
+                .count();
+
+        assertEquals(initialCount + 1, afterChange);
+
+        // FR-93: Gui lai thong tin khong thay doi
+        mockMvc.perform(put("/api/bookings/{id}/modify", bookingId)
+                .header("Authorization", tokenCustomer1)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                        "guestNotes", "Can phong yen tinh"
+                ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        long afterRepeat = notificationRepository
+                .findByUserIdOrderByCreatedAtDesc(customer1.getId())
+                .stream()
+                .filter(n -> bookingId.equals(n.getBookingId()))
+                .filter(n -> "BOOKING_UPDATED".equals(n.getType()))
+                .count();
+
+        // Khong duoc tao thong bao trung
+        assertEquals(afterChange, afterRepeat);
     }
 
     @Test

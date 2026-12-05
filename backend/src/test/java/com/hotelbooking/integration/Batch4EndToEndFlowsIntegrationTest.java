@@ -42,6 +42,7 @@ class Batch4EndToEndFlowsIntegrationTest {
     @Autowired private HotelRepository hotelRepository;
     @Autowired private RoomRepository roomRepository;
     @Autowired private PromotionRepository promotionRepository;
+    @Autowired private SupportRequestRepository supportRequestRepository;
     @Autowired private PasswordService passwordService;
     @Autowired private AuthTokenService tokenService;
 
@@ -213,5 +214,194 @@ class Batch4EndToEndFlowsIntegrationTest {
         mockMvc.perform(delete("/api/faqs/{id}", faqId)
                         .header("Authorization", tokenAdmin))
                 .andExpect(status().isNoContent());
+    }
+    
+    // FR-94 va FR-95: Kiem tra bao mat va quy trinh xu ly
+    @Test
+    void shouldProtectSupportRequestLifecycle() throws Exception {
+
+        // 1. Khach hang gui du lieu trai phep
+        MvcResult created = mockMvc.perform(
+                post("/api/support/requests")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                        "id", 999L,
+                        "customerName", "E2E Customer",
+                        "customerEmail", "e2e_c@test.vn",
+                        "subject", "Ho tro dat phong",
+                        "message", "Toi can ho tro.",
+                        "status", "RESOLVED",
+                        "responseMessage", "Fake response",
+                        "resolvedAt", "2026-01-01T10:00:00"
+                ))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn();
+
+        long requestId = objectMapper.readTree(
+                created.getResponse().getContentAsString()
+        ).get("requestId").asLong();
+
+        var saved = supportRequestRepository
+                .findById(requestId).orElseThrow();
+
+        assertEquals("PENDING", saved.getStatus());
+        assertNull(saved.getResponseMessage());
+        assertNull(saved.getResolvedAt());
+
+        // 2. Khach hang khong co quyen tiep nhan
+        mockMvc.perform(
+                put("/api/support/requests/{id}/accept", requestId)
+                .header("Authorization", tokenCustomer))
+                .andExpect(status().isForbidden());
+
+        // 3. Khong duoc dong yeu cau chua tiep nhan
+        mockMvc.perform(
+                put("/api/support/requests/{id}/resolve", requestId)
+                .header("Authorization", tokenStaff)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responseMessage\":\"Da xu ly\"}"))
+                .andExpect(status().isConflict());
+
+        // 4. Nhan vien tiep nhan yeu cau
+        mockMvc.perform(
+                put("/api/support/requests/{id}/accept", requestId)
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+
+        // 5. Khong duoc tiep nhan lan thu hai
+        mockMvc.perform(
+                put("/api/support/requests/{id}/accept", requestId)
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isConflict());
+
+        // 6. Tu choi phan hoi trong
+        mockMvc.perform(
+                put("/api/support/requests/{id}/resolve", requestId)
+                .header("Authorization", tokenStaff)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responseMessage\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+
+        // 7. Giai quyet yeu cau thanh cong
+        mockMvc.perform(
+                put("/api/support/requests/{id}/resolve", requestId)
+                .header("Authorization", tokenStaff)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responseMessage\":\"Da ho tro khach hang\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RESOLVED"));
+
+        // 8. Khong duoc ghi de phan hoi da luu
+        mockMvc.perform(
+                put("/api/support/requests/{id}/resolve", requestId)
+                .header("Authorization", tokenStaff)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responseMessage\":\"Phan hoi moi\"}"))
+                .andExpect(status().isConflict());
+
+        // 9. Kiem tra du lieu cuoi cung trong database
+        var resolved = supportRequestRepository
+                .findById(requestId).orElseThrow();
+
+        assertEquals("RESOLVED", resolved.getStatus());
+
+        assertEquals(
+                "Da ho tro khach hang",
+                resolved.getResponseMessage()
+        );
+
+        assertNotNull(resolved.getResolvedAt());
+    }
+        // FR-84: Kiem tra quyen truy cap API ADMIN
+    @Test
+    void shouldEnforceAdminAccessControl() throws Exception {
+
+        mockMvc.perform(get("/api/admin/users"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenCustomer))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+    }
+
+    // FR-82, FR-84: Chan token cua tai khoan bi khoa
+    @Test
+    void shouldRejectTokenOfLockedAccount() throws Exception {
+
+        mockMvc.perform(get("/api/support/requests")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/status", staff.getId())
+                .param("active", "false")
+                .header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/support/requests")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/status", staff.getId())
+                .param("active", "true")
+                .header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+
+        User unlocked = userRepository
+                .findById(staff.getId()).orElseThrow();
+
+        assertTrue(unlocked.isActive());
+
+        String newToken = "Bearer " + tokenService.issue(unlocked);
+
+        mockMvc.perform(get("/api/support/requests")
+                .header("Authorization", newToken))
+                .andExpect(status().isOk());
+    }
+
+    // FR-83, FR-84: Ap dung quyen moi ngay sau khi thay doi
+    @Test
+    void shouldApplyUpdatedRoleImmediately() throws Exception {
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/role", staff.getId())
+                .header("Authorization", tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                put("/api/admin/users/{id}/role", staff.getId())
+                .header("Authorization", tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"STAFF\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", tokenStaff))
+                .andExpect(status().isForbidden());
     }
 }
