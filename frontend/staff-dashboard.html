@@ -1186,7 +1186,7 @@
           <td><span class="room-status-badge">${escapeHtml(s.status)}</span></td>
           <td>
             ${s.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="acceptSupportReq(${s.id})">Tiếp nhận</button>` : ''}
-            ${s.status !== 'RESOLVED' ? `<button class="btn-sm-action btn-checkin" onclick="resolveSupportReq(${s.id})">Hoàn tất</button>` : ''}
+            ${s.status === 'IN_PROGRESS' ? `<button class="btn-sm-action btn-checkin" onclick="resolveSupportReq(${s.id})">Hoàn tất</button>` : ''}
           </td>
         </tr>
       `).join('');
@@ -1241,28 +1241,72 @@
       loadAllStaffData();
     }
 
-    async function acceptSupportReq(id) {
-      const res = await fetch(`${API_BASE}/support/requests/${id}/accept`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}` }
-      });
-      const d = await res.json().catch(() => ({}));
-      alert(d.message || 'Đã tiếp nhận yêu cầu.');
-      loadAllStaffData();
-    }
 
-    async function resolveSupportReq(id) {
-      const responseMessage = prompt('Nhập nội dung phản hồi cho khách hàng:', 'Yêu cầu của quý khách đã được bộ phận CSKH xử lý.');
-      if (!responseMessage) return;
-      const res = await fetch(`${API_BASE}/support/requests/${id}/resolve`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ responseMessage })
-      });
-      const d = await res.json().catch(() => ({}));
-      alert(d.message || 'Đã đóng yêu cầu hỗ trợ.');
-      loadAllStaffData();
-    }
+      async function acceptSupportReq(id) {
+          try {
+              const res = await fetch(
+                  `${API_BASE}/support/requests/${id}/accept`,
+                  {
+                      method: 'PUT',
+                      headers: {
+                          'Authorization': `Bearer ${getAuthToken()}`
+                      }
+                  }
+              );
+
+              const d = await res.json().catch(() => ({}));
+
+              if (!res.ok) {
+                  alert(d.message || 'Không thể tiếp nhận yêu cầu.');
+                  await loadAllStaffData();
+                  return;
+              }
+
+              alert(d.message || 'Đã tiếp nhận yêu cầu.');
+              await loadAllStaffData();
+
+          } catch (error) {
+              alert('Lỗi kết nối đến máy chủ.');
+          }
+      }
+
+      async function resolveSupportReq(id) {
+          const input = prompt('Nhập nội dung phản hồi cho khách hàng:');
+          if (input === null) return;
+          const responseMessage = input.trim();
+          if (!responseMessage || responseMessage.length > 5000) {
+              alert('Nội dung phản hồi phải có từ 1 đến 5000 ký tự.');
+              return;
+          }
+
+          try {
+              const res = await fetch(
+                  `${API_BASE}/support/requests/${id}/resolve`,
+                  {
+                      method: 'PUT',
+                      headers: {
+                          'Authorization': `Bearer ${getAuthToken()}`,
+                          'Content-Type': 'application/json'
+                      },
+                      body: JSON.stringify({ responseMessage })
+                  }
+              );
+
+              const d = await res.json().catch(() => ({}));
+
+              if (!res.ok) {
+                  alert(d.message || 'Không thể giải quyết yêu cầu.');
+                  await loadAllStaffData();
+                  return;
+              }
+
+              alert(d.message || 'Đã hoàn tất yêu cầu hỗ trợ.');
+              await loadAllStaffData();
+
+          } catch (error) {
+              alert('Lỗi kết nối đến máy chủ.');
+          }
+      }
 
     function renderHandoffTable() {
       const tbody = document.getElementById('staffHandoffTableBody');

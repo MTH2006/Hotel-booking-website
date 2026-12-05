@@ -68,18 +68,26 @@ public class SupportRequestService {
                     "Noi dung ho tro khong hop le.");
         }
 
-        request.setId(null);
-        request.setCustomerName(customerName);
-        request.setCustomerEmail(customerEmail);
-        request.setSubject(subject);
-        request.setMessage(message);
+        
+        // FR-94: Tao entity moi de ngan mass assignment
+        SupportRequest newRequest = new SupportRequest();
 
-        // Trang thai va thoi gian do he thong quyet dinh
-        request.setStatus("PENDING");
-        request.setCreatedAt(LocalDateTime.now());
+        newRequest.setCustomerName(customerName);
+        newRequest.setCustomerEmail(customerEmail);
+        newRequest.setSubject(subject);
+        newRequest.setMessage(message);
 
-        // Luu yeu cau vao PostgreSQL
-        return supportRequestRepository.save(request);
+        // Du lieu do he thong quan ly
+        newRequest.setId(null);
+        newRequest.setStatus("PENDING");
+        newRequest.setCreatedAt(LocalDateTime.now());
+
+        // Khach hang khong duoc tu gan phan hoi
+        newRequest.setResponseMessage(null);
+        newRequest.setResolvedAt(null);
+
+        return supportRequestRepository.save(newRequest);
+
     }
 
     // Loai bo khoang trang thua va xu ly gia tri null
@@ -129,22 +137,54 @@ public class SupportRequestService {
         throw new IllegalStateException(
                 "Yeu cau khong o trang thai cho xu ly.");
     }
-
-    // FR-96: Nhan vien phan hoi va dong yeu cau ho tro
+    
     @Transactional
-    public SupportRequest resolveSupportRequest(Long requestId, String responseMessage) {
+    public SupportRequest resolveSupportRequest(
+            Long requestId, String responseMessage) {
+
         if (requestId == null || requestId <= 0) {
-            throw new IllegalArgumentException("Ma yeu cau ho tro khong hop le.");
+            throw new IllegalArgumentException(
+                    "Ma yeu cau ho tro khong hop le."
+            );
         }
 
-        SupportRequest req = supportRequestRepository.findById(requestId)
-                .orElseThrow(() -> new IllegalArgumentException("Khong tim thay yeu cau ho tro."));
+        String response = normalize(responseMessage);
 
-        req.setStatus("RESOLVED");
-        if (responseMessage != null && !responseMessage.isBlank()) {
-            req.setResponseMessage(responseMessage.trim());
+        if (response.isBlank() || response.length() > 5000) {
+            throw new IllegalArgumentException(
+                    "Noi dung phan hoi phai co tu 1 den 5000 ky tu."
+            );
         }
-        req.setResolvedAt(LocalDateTime.now());
-        return supportRequestRepository.save(req);
+
+        // Chi giai quyet yeu cau dang IN_PROGRESS
+        int updated = supportRequestRepository
+                .resolveIfInProgress(
+                        requestId,
+                        response,
+                        LocalDateTime.now()
+                );
+
+        if (updated == 1) {
+            return supportRequestRepository
+                    .findById(requestId)
+                    .orElseThrow(() ->
+                            new IllegalStateException(
+                                    "Khong the tai lai yeu cau."
+                            ));
+        }
+
+        if (supportRequestRepository
+                .findById(requestId).isEmpty()) {
+
+            throw new IllegalArgumentException(
+                    "Khong tim thay yeu cau ho tro."
+            );
+        }
+
+        throw new IllegalStateException(
+                "Chi duoc giai quyet yeu cau dang xu ly."
+        );
     }
 }
+
+  

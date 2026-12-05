@@ -1,6 +1,7 @@
 
 package com.hotelbooking.controller;
 
+import com.hotelbooking.dto.CreateSupportRequest;
 import com.hotelbooking.model.SupportRequest;
 import com.hotelbooking.service.SupportRequestService;
 
@@ -19,21 +20,36 @@ public class SupportRequestController {
 
     public SupportRequestController(
             SupportRequestService supportRequestService) {
+
         this.supportRequestService = supportRequestService;
     }
 
     // FR-94: Khach hang gui yeu cau ho tro
     @PostMapping
     public ResponseEntity<Map<String, Object>> createSupportRequest(
-            @RequestBody SupportRequest request) {
+            @RequestBody CreateSupportRequest request) {
 
         try {
 
-            // Kiem tra thong tin va luu yeu cau vao PostgreSQL
-            SupportRequest saved =
-                    supportRequestService.createSupportRequest(request);
+            if (request == null) {
+                throw new IllegalArgumentException(
+                        "Thong tin yeu cau ho tro khong hop le."
+                );
+            }
 
-            // Chi tra ve thong tin can thiet, khong lo email/noi dung
+            // Chi tiep nhan cac truong duoc phep
+            SupportRequest supportRequest = new SupportRequest();
+
+            supportRequest.setCustomerName(request.customerName());
+            supportRequest.setCustomerEmail(request.customerEmail());
+            supportRequest.setSubject(request.subject());
+            supportRequest.setMessage(request.message());
+
+            SupportRequest saved =
+                    supportRequestService.createSupportRequest(
+                            supportRequest
+                    );
+
             Map<String, Object> response = Map.of(
                     "success", true,
                     "message", "Gui yeu cau ho tro thanh cong.",
