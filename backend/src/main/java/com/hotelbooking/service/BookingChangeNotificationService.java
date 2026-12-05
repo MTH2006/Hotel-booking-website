@@ -27,111 +27,135 @@ public class BookingChangeNotificationService {
                 + "Trang thai: CANCELLED";
     }
 
-    // FR-93: Tao thong bao khi thong tin dat phong thay doi
+    // FR-93: Kiem tra co thay doi hay khong
+    public boolean hasBookingChanges(
+            Booking before, Booking after) {
+
+        validateBookingPair(before, after);
+
+        return !buildChangeDetails(before, after).isEmpty();
+    }
+
+    // FR-93: Tao noi dung thong bao thay doi dat phong
     public String buildBookingUpdateNotification(
-            Booking before,
-            Booking after) {
+            Booking before, Booking after) {
 
-        validateBooking(before);
-        validateBooking(after);
+        validateBookingPair(before, after);
 
-        // Dam bao hai doi tuong thuoc cung mot don dat phong
-        if (!before.getBookingId().equals(after.getBookingId())) {
+        String details = buildChangeDetails(before, after);
+
+        if (details.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Hai don dat phong khong trung khop."
+                    "Thong tin dat phong khong co thay doi."
             );
         }
 
+        return "Thong tin dat phong da thay doi!\n"
+                + "Ma dat phong: "
+                + after.getBookingId() + "\n"
+                + details;
+    }
+
+    // FR-93: So sanh cac truong du lieu
+    private String buildChangeDetails(
+            Booking before, Booking after) {
+
         StringBuilder message = new StringBuilder();
 
-        message.append("Thong tin dat phong da thay doi!\n");
-        message.append("Ma dat phong: ")
-                .append(after.getBookingId())
-                .append("\n");
-
-        boolean hasChanges = false;
-
-        // 1. Kiem tra thay doi ngay nhan phong
-        if (!Objects.equals(
+        appendChange(message, "Ngay nhan phong",
                 before.getCheckIn(),
-                after.getCheckIn())) {
+                after.getCheckIn(), "");
 
-            message.append("Ngay nhan phong: ")
-                    .append(before.getCheckIn())
-                    .append(" -> ")
-                    .append(after.getCheckIn())
-                    .append("\n");
-
-            hasChanges = true;
-        }
-
-        // 2. Kiem tra thay doi ngay tra phong
-        if (!Objects.equals(
+        appendChange(message, "Ngay tra phong",
                 before.getCheckOut(),
-                after.getCheckOut())) {
+                after.getCheckOut(), "");
 
-            message.append("Ngay tra phong: ")
-                    .append(before.getCheckOut())
-                    .append(" -> ")
-                    .append(after.getCheckOut())
-                    .append("\n");
-
-            hasChanges = true;
-        }
-
-        // 3. Kiem tra thay doi loai phong
-        if (!Objects.equals(
+        appendChange(message, "Loai phong",
                 before.getRoomType(),
-                after.getRoomType())) {
+                after.getRoomType(), "");
 
-            message.append("Loai phong: ")
-                    .append(before.getRoomType())
-                    .append(" -> ")
-                    .append(after.getRoomType())
-                    .append("\n");
-
-            hasChanges = true;
-        }
-
-        // 4. Kiem tra thay doi trang thai dat phong
-        if (!Objects.equals(
+        appendChange(message, "Trang thai",
                 before.getStatus(),
-                after.getStatus())) {
+                after.getStatus(), "");
 
-            message.append("Trang thai: ")
-                    .append(before.getStatus())
-                    .append(" -> ")
-                    .append(after.getStatus())
-                    .append("\n");
-
-            hasChanges = true;
-        }
-
-        // 5. Kiem tra thay doi tong tien
-        if (!Objects.equals(
+        appendChange(message, "Tong tien",
                 before.getTotalPrice(),
-                after.getTotalPrice())) {
+                after.getTotalPrice(), " VND");
 
-            message.append("Tong tien: ")
-                    .append(before.getTotalPrice())
-                    .append(" -> ")
-                    .append(after.getTotalPrice())
-                    .append(" VND\n");
+        appendChange(message, "So luong phong",
+                before.getRoomCount(),
+                after.getRoomCount(), "");
 
-            hasChanges = true;
+        appendChange(message, "Phi dich vu",
+                before.getAddonsFee(),
+                after.getAddonsFee(), " VND");
+
+        appendChange(message, "Ma khuyen mai",
+                before.getPromotionCode(),
+                after.getPromotionCode(), "");
+
+        appendChange(message, "So tien giam gia",
+                before.getDiscountAmount(),
+                after.getDiscountAmount(), " VND");
+
+        if (!Objects.equals(
+                before.getAddonsJson(),
+                after.getAddonsJson())) {
+
+            message.append(
+                    "Dich vu bo sung da thay doi.\n"
+            );
         }
 
-        // Khong tao thong bao khi du lieu khong thay doi
-        if (!hasChanges) {
-            throw new IllegalArgumentException(
-                    "Thong tin dat phong khong co thay doi."
+        if (!Objects.equals(
+                before.getSpecialRequests(),
+                after.getSpecialRequests())) {
+
+            message.append(
+                    "Ghi chu dat phong da thay doi.\n"
             );
         }
 
         return message.toString();
     }
 
-    // FR-93: Kiem tra thong tin don dat phong
+    // Ham dung chung, tranh lap code
+    private void appendChange(
+            StringBuilder message,
+            String label,
+            Object before,
+            Object after,
+            String suffix) {
+
+        if (!Objects.equals(before, after)) {
+
+            message.append(label)
+                    .append(": ")
+                    .append(before == null ? "-" : before)
+                    .append(" -> ")
+                    .append(after == null ? "-" : after)
+                    .append(suffix)
+                    .append("\n");
+        }
+    }
+
+    // Kiem tra hai phien ban cua cung mot don
+    private void validateBookingPair(
+            Booking before, Booking after) {
+
+        validateBooking(before);
+        validateBooking(after);
+
+        if (!before.getBookingId().equals(
+                after.getBookingId())) {
+
+            throw new IllegalArgumentException(
+                    "Hai don dat phong khong trung khop."
+            );
+        }
+    }
+
+    // Kiem tra thong tin dat phong
     private void validateBooking(Booking booking) {
 
         if (booking == null

@@ -366,6 +366,13 @@ public class BookingService {
         before.setCheckOut(booking.getCheckOut());
         before.setRoomType(booking.getRoomType());
         before.setTotalPrice(booking.getTotalPrice());
+        before.setRoomCount(booking.getRoomCount());
+        before.setAddonsJson(booking.getAddonsJson());
+        before.setAddonsFee(booking.getAddonsFee());
+        before.setSpecialRequests(booking.getSpecialRequests());
+        before.setPromotionCode(booking.getPromotionCode());
+        before.setDiscountAmount(booking.getDiscountAmount());
+
 
         LocalDate targetCheckIn = newCheckIn != null ? newCheckIn : booking.getCheckIn();
         LocalDate targetCheckOut = newCheckOut != null ? newCheckOut : booking.getCheckOut();
@@ -458,10 +465,14 @@ public class BookingService {
         }
 
         Booking saved = bookingRepository.save(booking);
+
+        // FR-93: Chi luu thong bao khi co thay doi
         if (bookingChangePersistenceService != null) {
-            bookingChangePersistenceService.saveBookingUpdateNotification(before, saved);
+            bookingChangePersistenceService
+                    .saveBookingUpdateIfChanged(before, saved);
         }
         return saved;
+
     }
 
     private void validateCancellationEligibility(Booking booking) {
@@ -506,6 +517,13 @@ public class BookingService {
         before.setCheckOut(booking.getCheckOut());
         before.setRoomType(booking.getRoomType());
         before.setTotalPrice(booking.getTotalPrice());
+        before.setRoomCount(booking.getRoomCount());
+        before.setAddonsJson(booking.getAddonsJson());
+        before.setAddonsFee(booking.getAddonsFee());
+        before.setSpecialRequests(booking.getSpecialRequests());
+        before.setPromotionCode(booking.getPromotionCode());
+        before.setDiscountAmount(booking.getDiscountAmount());
+
 
         // Cap nhat trang thai moi
         validateTransition(booking.getStatus(), newStatus);
@@ -558,6 +576,13 @@ public class BookingService {
         before.setCheckOut(booking.getCheckOut());
         before.setRoomType(booking.getRoomType());
         before.setTotalPrice(booking.getTotalPrice());
+        before.setRoomCount(booking.getRoomCount());
+        before.setAddonsJson(booking.getAddonsJson());
+        before.setAddonsFee(booking.getAddonsFee());
+        before.setSpecialRequests(booking.getSpecialRequests());
+        before.setPromotionCode(booking.getPromotionCode());
+        before.setDiscountAmount(booking.getDiscountAmount());
+
 
         validateTransition(booking.getStatus(), newStatus);
         booking.setStatus(newStatus);
