@@ -136,7 +136,7 @@ public class PaymentNotificationService {
             );
         }
 
-        if (amount == null || amount <= 0) {
+        if (amount == null || amount < 0) {
             throw new IllegalArgumentException(
                     "So tien thanh toan khong hop le."
             );

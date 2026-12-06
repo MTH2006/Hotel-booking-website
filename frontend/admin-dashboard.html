@@ -876,7 +876,7 @@
           <div class="form-group"><label>Họ và tên *</label><input type="text" id="umName" required></div>
           <div class="form-group"><label>Email *</label><input type="email" id="umEmail" required></div>
           <div class="form-group"><label>Số điện thoại</label><input type="text" id="umPhone"></div>
-          <div class="form-group"><label>Vai trò hệ thống</label><select id="umRole"><option value="USER">USER (Khách hàng)</option><option value="STAFF">STAFF (Nhân viên)</option><option value="MANAGER">MANAGER (Quản lý)</option><option value="ADMIN">ADMIN (Quản trị)</option></select></div>
+          <div class="form-group"><label>Vai trò hệ thống</label><select id="umRole"><option value="USER">USER (Khách hàng)</option><option value="CUSTOMER">CUSTOMER (Khách hàng)</option><option value="STAFF">STAFF (Nhân viên)</option><option value="MANAGER">MANAGER (Quản lý)</option><option value="ADMIN">ADMIN (Quản trị)</option></select></div>
           <div class="form-group" id="umPasswordGroup" style="display:none; grid-column:1/-1;"><label>Mật khẩu khởi tạo *</label><input type="password" id="umPassword" minlength="6" placeholder="Tối thiểu 6 ký tự"></div>
         </div>
         <div class="promo-modal-actions">
@@ -1622,6 +1622,7 @@
       document.getElementById('umId').value = '';
       document.getElementById('umName').value = '';
       document.getElementById('umEmail').value = '';
+      document.getElementById('umEmail').readOnly = false;
       document.getElementById('umPhone').value = '';
       document.getElementById('umRole').value = 'STAFF';
       document.getElementById('umPasswordGroup').style.display = 'block';
@@ -1636,6 +1637,7 @@
       document.getElementById('umId').value = u.id;
       document.getElementById('umName').value = u.name || '';
       document.getElementById('umEmail').value = u.email || '';
+      document.getElementById('umEmail').readOnly = true;
       document.getElementById('umPhone').value = u.phone || '';
       document.getElementById('umRole').value = (u.role || 'USER').toUpperCase();
       document.getElementById('umPasswordGroup').style.display = 'none';
@@ -2279,42 +2281,128 @@
         }
       });
 
-      document.getElementById('adminUserForm')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const id = document.getElementById('umId').value;
-        const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthToken()}` };
-        const name = document.getElementById('umName').value.trim();
-        const email = document.getElementById('umEmail').value.trim();
-        const phone = document.getElementById('umPhone').value.trim();
-        const role = document.getElementById('umRole').value;
-        if (!id) {
-          const password = document.getElementById('umPassword').value;
-          const regRes = await fetch(`${API_BASE}/auth/register`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, phone, password })
-          });
-          const regData = await regRes.json().catch(() => ({}));
-          if (!regRes.ok || !regData.user) {
-            alert(regData.message || 'Không thể tạo tài khoản.');
-            return;
-          }
-          if (role !== 'USER') {
-            await fetch(`${API_BASE}/admin/users/${regData.user.id}/role`, {
-              method: 'PUT', headers, body: JSON.stringify({ role })
-            });
-          }
-        } else {
-          const updRes = await fetch(`${API_BASE}/admin/users/${id}`, {
-            method: 'PUT', headers, body: JSON.stringify({ name, email, phone })
-          });
-          if (!updRes.ok) { alert('Không thể cập nhật thông tin.'); return; }
-          await fetch(`${API_BASE}/admin/users/${id}/role`, {
-            method: 'PUT', headers, body: JSON.stringify({ role })
-          });
-        }
-        closeModalById('adminUserModal');
-        await loadAllAdminData();
-      });
+        document.getElementById('adminUserForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('umId').value;
+            const name = document.getElementById('umName').value.trim();
+            const email = document.getElementById('umEmail').value.trim();
+            const phone = document.getElementById('umPhone').value.trim();
+            const role = document.getElementById('umRole').value;
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${getAuthToken()}`
+            };
+
+            const submitBtn = e.currentTarget.querySelector(
+                'button[type="submit"]'
+            );
+
+            submitBtn.disabled = true;
+
+            let accountSaved = false;
+
+            try {
+                if (!id) {
+                    const password = document.getElementById('umPassword').value;
+
+                    const regRes = await fetch(`${API_BASE}/auth/register`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            name, email, phone, password
+                        })
+                    });
+
+                    const regData = await regRes.json().catch(() => ({}));
+
+                    if (!regRes.ok || !regData.user) {
+                        alert(regData.message || 'Không thể tạo tài khoản.');
+                        return;
+                    }
+
+                    accountSaved = true;
+
+                    if (role !== 'USER') {
+                        const roleRes = await fetch(
+                            `${API_BASE}/admin/users/${regData.user.id}/role`,
+                            {
+                                method: 'PUT',
+                                headers,
+                                body: JSON.stringify({ role })
+                            }
+                        );
+
+                        if (!roleRes.ok) {
+                            alert('Đã tạo tài khoản nhưng chưa phân quyền thành công.');
+                            closeModalById('adminUserModal');
+                            await loadAllAdminData();
+                            return;
+                        }
+                    }
+
+                } else {
+                    const currentUser = allUsers.find(
+                        u => String(u.id) === String(id)
+                    );
+                    const payload = { name };
+                    if (phone) {
+                        payload.phone = phone;
+                    } else if (currentUser?.phone) {
+                        alert('Không được để trống số điện thoại hiện có.');
+                        return;
+                    }
+                    const updRes = await fetch(
+                        `${API_BASE}/admin/users/${id}`,
+                        {
+                            method: 'PUT',
+                            headers,
+                            body: JSON.stringify(payload)
+                        }
+                    );
+                    if (!updRes.ok) {
+                        alert('Không thể cập nhật thông tin tài khoản.');
+                        return;
+                    }
+                    accountSaved = true;
+
+                    // Chi gui yeu cau khi vai tro thay doi
+                    if (role !== currentUser?.role?.toUpperCase()) {
+                        const roleRes = await fetch(
+                            `${API_BASE}/admin/users/${id}/role`,
+                            {
+                                method: 'PUT',
+                                headers,
+                                body: JSON.stringify({ role })
+                            }
+                        );
+                        if (!roleRes.ok) {
+                            alert('Đã lưu thông tin nhưng thay đổi vai trò thất bại.');
+                            closeModalById('adminUserModal');
+                            await loadAllAdminData();
+                            return;
+                        }
+                    }
+                }
+
+                alert('Lưu tài khoản thành công.');
+                closeModalById('adminUserModal');
+                await loadAllAdminData();
+
+            } catch (error) {
+                if (accountSaved) {
+                    alert('Thông tin đã được lưu, nhưng chưa xác nhận được toàn bộ thao tác. Hãy tải lại danh sách tài khoản.');
+                    closeModalById('adminUserModal');
+                } else {
+                    alert('Không thể xác nhận kết quả lưu. Hãy kiểm tra kết nối và danh sách tài khoản.');
+                }
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
     });
 
     async function exportAdminReport() {

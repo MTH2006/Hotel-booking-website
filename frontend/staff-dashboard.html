@@ -1283,10 +1283,7 @@
           <td>${s.responseMessage ? `<span>${escapeHtml(s.responseMessage)}</span>` : '<small>Chưa phản hồi</small>'}</td>
           <td><span class="status-pill ${s.status === 'RESOLVED' ? 'pill-resolved' : (s.status === 'IN_PROGRESS' ? 'pill-in-progress' : 'pill-pending')}">${escapeHtml(s.status)}</span></td>
           <td>
-            <div class="action-stack">
-              ${s.status === 'PENDING' ? `<button type="button" class="btn-sm-action btn-confirm" onclick="acceptSupportReq(${s.id})">Tiếp nhận</button>` : ''}
-              ${s.status === 'IN_PROGRESS' ? `<button type="button" class="btn-sm-action btn-navy-sm" onclick="openSupportResolveModal(${s.id})">Phản hồi &amp; Xong</button>` : ''}
-            </div>
+
           </td>
         </tr>
       `).join('');
@@ -1377,28 +1374,7 @@
       await loadAllStaffData();
     }
 
-    async function acceptSupportReq(id) {
-      try {
-        const res = await fetch(`${API_BASE}/support/requests/${id}/accept`, {
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${getAuthToken()}` }
-        });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showStaffToast(d.message || 'Không thể tiếp nhận yêu cầu.');
-          await loadAllStaffData();
-          return;
-        }
-        showStaffToast(d.message || 'Đã tiếp nhận yêu cầu.');
-        await loadAllStaffData();
-      } catch {
-        showStaffToast('Lỗi kết nối đến máy chủ.');
-      }
-    }
 
-    function resolveSupportReq(id) {
-      openSupportResolveModal(id);
-    }
 
     function renderHandoffTable() {
       const tbody = document.getElementById('staffHandoffTableBody');

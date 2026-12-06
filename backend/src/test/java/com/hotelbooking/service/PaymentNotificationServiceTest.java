@@ -159,4 +159,40 @@ class PaymentNotificationServiceTest {
 
         return booking;
     }
+        // FR-92: Ho tro don dat phong co tong tien bang 0
+    @Test
+    void shouldSaveZeroAmountPaymentNotification() {
+
+        Booking booking = createBooking();
+
+        CustomerNotification result =
+                notificationService.savePaymentSuccessNotification(
+                        booking, 0L
+                );
+
+        assertEquals("PAYMENT_SUCCESS", result.getType());
+        assertEquals("HB-123456", result.getBookingId());
+        assertTrue(result.getMessage().contains("0 VND"));
+
+        verify(repository, times(1))
+                .save(any(CustomerNotification.class));
+    }
+
+    // FR-92: Tu choi so tien null
+    @Test
+    void shouldRejectNullPaymentAmount() {
+
+        Booking booking = createBooking();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> notificationService
+                        .savePaymentSuccessNotification(
+                                booking, null
+                        )
+        );
+
+        verify(repository, never())
+                .save(any(CustomerNotification.class));
+    }
 }

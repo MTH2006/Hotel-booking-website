@@ -90,6 +90,8 @@ public class SupportRequestManagementController {
     }
 
     // FR-96: Nhan vien phan hoi va dong yeu cau ho tro
+    
+    // FR-95: Nhan vien phan hoi va dong yeu cau ho tro
     @PutMapping("/{requestId}/resolve")
     public ResponseEntity<?> resolveSupportRequest(
             @PathVariable Long requestId,
@@ -99,7 +101,9 @@ public class SupportRequestManagementController {
                     required = false
             ) String authorization) {
 
-        Optional<User> currentUser = accessControl.authenticate(authorization);
+        Optional<User> currentUser =
+                accessControl.authenticate(authorization);
+
         if (currentUser.isEmpty()) {
             return ResponseEntity.status(401).build();
         }
@@ -108,18 +112,39 @@ public class SupportRequestManagementController {
             return ResponseEntity.status(403).build();
         }
 
-        String responseMessage = body != null ? body.get("responseMessage") : "Yêu cầu đã được giải quyết.";
+        String responseMessage = body != null
+                ? body.get("responseMessage")
+                : null;
+
         try {
-            SupportRequest updated = supportRequestService.resolveSupportRequest(requestId, responseMessage);
+
+            SupportRequest updated =
+                    supportRequestService.resolveSupportRequest(
+                            requestId,
+                            responseMessage
+                    );
+
             return ResponseEntity.ok(Map.of(
                     "success", true,
-                    "message", "Đã phản hồi và đóng yêu cầu hỗ trợ thành công.",
+                    "message", "Da giai quyet yeu cau ho tro.",
                     "requestId", updated.getId(),
                     "status", updated.getStatus(),
                     "responseMessage", updated.getResponseMessage()
             ));
+
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+
+        } catch (IllegalStateException e) {
+
+            return ResponseEntity.status(409).body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
         }
     }
 
