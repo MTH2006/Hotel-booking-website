@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTP HESTORA — Mailpit Email Preview</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/hestora_logo.jpg">
+  <link rel="stylesheet" href="css/otp-mailbox.css">
+</head>
+<body>
+  <div class="mailbox-shell">
+    <!-- TOP NAVY HEADER -->
+    <header class="mailbox-header">
+      <div class="header-brand">
+        <button type="button" class="mobile-back-btn" id="btnMobileBack" aria-label="Quay lại danh sách Inbox">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <a href="/" class="brand-link" title="OTP HESTORA">
+          <span class="brand-icon-box" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+          </span>
+          <span class="brand-name">OTP HESTORA</span>
+        </a>
+      </div>
+
+      <form class="header-search-form" id="searchForm" role="search">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </span>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search mailbox..." autocomplete="off" aria-label="Tìm kiếm email">
+        <button type="button" id="btnClearSearch" class="search-clear-btn" aria-label="Xóa tìm kiếm" hidden>&times;</button>
+      </form>
+
+      <div class="header-actions">
+        <button type="button" class="hdr-btn" id="btnToggleRead" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+          <span id="btnToggleReadLabel">Mark unread</span>
+        </button>
+        <button type="button" class="hdr-btn hdr-btn-danger" id="btnDeleteSelected" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+          <span>Delete</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN SPLIT WORKSPACE -->
+    <div class="mailbox-body" id="mailboxBody">
+      <!-- LEFT INBOX SIDEBAR -->
+      <aside class="inbox-sidebar" aria-label="Hộp thư đến">
+        <div class="inbox-toolbar">
+          <div class="inbox-title-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+            </svg>
+            <span class="inbox-title">Inbox</span>
+            <span class="inbox-count-badge" id="inboxCountBadge">0</span>
+          </div>
+          <button type="button" class="mark-all-btn" id="btnMarkAllRead">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/><polyline points="16 6 9 13" opacity="0.45"/>
+            </svg>
+            <span>Mark all read</span>
+          </button>
+        </div>
+
+        <div class="inbox-list" id="inboxList" role="listbox" aria-label="Danh sách email">
+          <div class="inbox-empty">Đang tải danh sách email...</div>
+        </div>
+      </aside>
+
+      <!-- RIGHT EMAIL READING AREA -->
+      <main class="reader-pane" id="readerPane">
+        <!-- Empty State -->
+        <div class="reader-empty" id="readerEmpty">
+          <div class="reader-empty-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+          </div>
+          <h2>Chọn một email để xem nội dung</h2>
+          <p>Các email OTP từ hệ thống HESTORA sẽ hiển thị trực tiếp với định dạng hoàn chỉnh tại đây.</p>
+        </div>
+
+        <!-- Selected Email View -->
+        <div class="reader-content" id="readerContent" hidden>
+          <!-- Metadata Bar (To first, From second, Date & Subject) -->
+          <section class="email-meta-bar" aria-label="Thông tin email">
+            <div class="meta-col meta-col-left">
+              <div class="meta-row">
+                <span class="meta-label">TO:</span>
+                <span class="meta-value meta-strong" id="metaTo">—</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">FROM:</span>
+                <span class="meta-value" id="metaFrom">—</span>
+              </div>
+            </div>
+            <div class="meta-col meta-col-right">
+              <div class="meta-row">
+                <span class="meta-label">NGÀY GỬI:</span>
+                <span class="meta-value" id="metaDate">—</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">SUBJECT:</span>
+                <span class="meta-value meta-strong" id="metaSubject">—</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Centered Rendered Email Preview (No HTML/Source/Text tabs) -->
+          <div class="email-canvas-scroll" id="emailCanvasScroll">
+            <div class="email-frame-wrap">
+              <iframe
+                id="emailHtmlFrame"
+                class="email-html-frame"
+                title="Nội dung email HESTORA"
+                sandbox="allow-same-origin"
+                scrolling="no"></iframe>
+              <pre id="emailTextFallback" class="email-text-fallback" hidden></pre>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/otp-mailbox.js"></script>
+</body>
+</html>

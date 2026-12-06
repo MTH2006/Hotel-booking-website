@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xác thực Email OTP | HESTORA</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/hestora_logo.jpg">
+  <link rel="stylesheet" href="css/liquid-glass-otp.css">
+</head>
+<body>
+
+  <!-- SVG Filter for Liquid Glass Gooey Connection -->
+  <svg class="svg-filter-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="liquid-glass-goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <main class="liquid-scene">
+    <div class="ambient-orb orb-violet" aria-hidden="true"></div>
+    <div class="ambient-orb orb-pink" aria-hidden="true"></div>
+
+    <section class="liquid-card" id="liquidOtpCard" aria-live="polite">
+      <div class="brand-bar">
+        <a href="index.html" class="brand-chip">
+          <img src="assets/images/hestora_logo.jpg" alt="HESTORA">
+          <span class="brand-wordmark">HESTORA</span>
+        </a>
+        <a href="index.html?auth=login" class="back-link">← Đăng nhập</a>
+      </div>
+
+      <!-- STEP 1: LIQUID GLASS 6-DIGIT OTP INPUT -->
+      <div class="otp-entry-view" id="otpEntryView">
+        <div class="otp-heading">
+          <h1>Xác thực địa chỉ email</h1>
+          <p class="otp-subtitle">Nhập mã xác thực 6 chữ số vừa được gửi tới hộp thư của bạn.</p>
+          <div class="email-pill" id="otpTargetEmail">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <span id="maskedEmailText">email của bạn</span>
+          </div>
+        </div>
+
+        <form id="otpVerifyForm" novalidate>
+          <div class="otp-stage" id="otpStage">
+            <!-- Liquid Droplets & Bridges -->
+            <div class="liquid-track" aria-hidden="true">
+              <div class="liquid-drop" data-drop="0"></div>
+              <div class="liquid-drop" data-drop="1"></div>
+              <div class="liquid-drop" data-drop="2"></div>
+              <div class="liquid-drop" data-drop="3"></div>
+              <div class="liquid-drop" data-drop="4"></div>
+              <div class="liquid-drop" data-drop="5"></div>
+            </div>
+            <div class="liquid-bridges" aria-hidden="true">
+              <div class="liquid-bridge" data-bridge="0"></div>
+              <div class="liquid-bridge" data-bridge="1"></div>
+              <div class="liquid-bridge" data-bridge="2"></div>
+              <div class="liquid-bridge" data-bridge="3"></div>
+              <div class="liquid-bridge" data-bridge="4"></div>
+            </div>
+
+            <!-- 6 Crisp Glass Digit Slots -->
+            <div class="otp-inputs-grid" id="otpInputsGrid">
+              <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Chữ số OTP thứ 1" data-idx="0">
+              <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Chữ số OTP thứ 2" data-idx="1">
+              <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Chữ số OTP thứ 3" data-idx="2">
+              <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Chữ số OTP thứ 4" data-idx="3">
+              <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Chữ số OTP thứ 5" data-idx="4">
+              <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Chữ số OTP thứ 6" data-idx="5">
+            </div>
+
+            <!-- Glowing Liquid Beam Underline -->
+            <div class="liquid-beam" aria-hidden="true">
+              <div class="liquid-beam-fill" id="liquidBeamFill"></div>
+            </div>
+          </div>
+
+          <div class="otp-meta-row">
+            <span class="countdown-pill" id="otpCountdownPill">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Hết hạn sau: <strong id="otpCountdownText">05:00</strong></span>
+            </span>
+            <span id="otpAttemptsHint">Tối đa 5 lần thử</span>
+          </div>
+
+          <p class="otp-feedback" id="otpFeedback" role="status" aria-live="polite"></p>
+
+          <div class="otp-actions">
+            <button type="submit" class="btn-glass-primary" id="btnVerifyOtp" disabled>
+              <span id="btnVerifyLabel">Xác thực mã OTP</span>
+            </button>
+            <button type="button" class="btn-glass-ghost" id="btnResendOtp" disabled>
+              Gửi lại mã OTP (60s)
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- STEP 2: LIQUID GLASS VERIFIED STATE -->
+      <div class="otp-verified-view" id="otpVerifiedView">
+        <div class="verified-glass-orb" aria-hidden="true">
+          <svg class="verified-check-svg" viewBox="0 0 24 24">
+            <path class="verified-check-path" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h2 class="verified-title">Email Verified</h2>
+        <p class="verified-desc">
+          Tài khoản HESTORA của bạn đã được kích hoạt thành công. Đang chuyển bạn đến trang đăng nhập...
+        </p>
+        <button type="button" class="btn-glass-primary" id="btnGoToLogin" style="max-width:260px;">
+          Đăng nhập ngay →
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/verify-email-otp.js"></script>
+</body>
+</html>

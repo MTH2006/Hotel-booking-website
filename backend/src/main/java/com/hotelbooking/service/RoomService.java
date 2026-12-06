@@ -20,7 +20,7 @@ import java.util.*;
 public class RoomService {
 
     private static final Set<String> VALID_ROOM_STATUSES = Set.of(
-            "AVAILABLE", "OCCUPIED", "CLEANING", "MAINTENANCE", "DIRTY"
+            "AVAILABLE", "BOOKED", "OCCUPIED", "CLEANING", "MAINTENANCE", "DIRTY"
     );
 
     private final RoomRepository roomRepository;

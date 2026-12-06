@@ -17,3 +17,5 @@ app:
   rate-limit:
     enabled: true
     max-requests-per-minute: 200
+  mail:
+    dry-run: true

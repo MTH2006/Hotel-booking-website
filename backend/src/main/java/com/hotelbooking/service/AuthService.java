@@ -35,12 +35,21 @@ public class AuthService {
     private final AuthTokenService tokens;
     private final PasswordService passwords;
     private final PasswordResetTokenRepository resetTokenRepository;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthService(
             UserRepository userRepository,
             AuthTokenService tokens,
             PasswordService passwords) {
-        this(userRepository, tokens, passwords, null);
+        this(userRepository, tokens, passwords, null, null);
+    }
+
+    public AuthService(
+            UserRepository userRepository,
+            AuthTokenService tokens,
+            PasswordService passwords,
+            PasswordResetTokenRepository resetTokenRepository) {
+        this(userRepository, tokens, passwords, resetTokenRepository, null);
     }
 
     @Autowired
@@ -48,12 +57,14 @@ public class AuthService {
             UserRepository userRepository,
             AuthTokenService tokens,
             PasswordService passwords,
-            @Autowired(required = false) PasswordResetTokenRepository resetTokenRepository) {
+            @Autowired(required = false) PasswordResetTokenRepository resetTokenRepository,
+            @Autowired(required = false) EmailVerificationService emailVerificationService) {
 
         this.userRepository = userRepository;
         this.tokens = tokens;
         this.passwords = passwords;
         this.resetTokenRepository = resetTokenRepository;
+        this.emailVerificationService = emailVerificationService;
     }
 
     @Transactional
@@ -89,6 +100,26 @@ public class AuthService {
             return denied();
         }
 
+        if (!user.isEmailVerified()) {
+            AuthResponse pending = new AuthResponse(
+                    false,
+                    null,
+                    null,
+                    "Tài khoản chưa xác thực email. Vui lòng nhập mã OTP đã gửi tới email của bạn.");
+            pending.setVerificationRequired(true);
+            pending.setEmailVerified(false);
+            pending.setCode("EMAIL_NOT_VERIFIED");
+            if (emailVerificationService != null) {
+                EmailVerificationService.ChallengeIssueResult challenge =
+                        emailVerificationService.createChallengeForPendingUser(user);
+                pending.setVerificationToken(challenge.verificationToken());
+                pending.setMaskedEmail(challenge.maskedEmail());
+                pending.setExpiresInSeconds(challenge.expiresInSeconds());
+                pending.setResendCooldownSeconds(challenge.resendCooldownSeconds());
+            }
+            return pending;
+        }
+
         if (passwords.needsUpgrade(user.getPasswordHash())) {
             user.setPasswordHash(
                     passwords.hash(request.getPassword()));
@@ -100,6 +131,11 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(AuthRequest request) {
+        return register(request, null);
+    }
+
+    @Transactional
+    public AuthResponse register(AuthRequest request, String clientIp) {
 
         if (request == null
                 || request.getEmail() == null
@@ -142,10 +178,54 @@ public class AuthService {
                 passwords.hash(request.getPassword()),
                 phone,
                 "USER");
+        user.setEmailVerified(false);
 
-        userRepository.save(user);
+        User savedUser = userRepository.save(user);
 
-        return granted(user);
+        AuthResponse.UserDto dto = new AuthResponse.UserDto(
+                savedUser.getUserUuid(),
+                savedUser.getName(),
+                savedUser.getEmail(),
+                savedUser.getRole());
+
+        if (emailVerificationService == null) {
+            AuthResponse fallback = new AuthResponse(true, null, dto, "Đăng ký thành công! Vui lòng xác thực email.");
+            fallback.setVerificationRequired(true);
+            fallback.setEmailVerified(false);
+            return fallback;
+        }
+
+        EmailVerificationService.ChallengeIssueResult challenge =
+                emailVerificationService.issueAndSendOtp(savedUser, clientIp);
+
+        AuthResponse response = new AuthResponse(
+                true,
+                null,
+                dto,
+                "Đăng ký thành công! Mã OTP 6 chữ số đã được gửi tới email của bạn.");
+        response.setVerificationRequired(true);
+        response.setEmailVerified(false);
+        response.setVerificationToken(challenge.verificationToken());
+        response.setMaskedEmail(challenge.maskedEmail());
+        response.setExpiresInSeconds(challenge.expiresInSeconds());
+        response.setResendCooldownSeconds(challenge.resendCooldownSeconds());
+        return response;
+    }
+
+    @Transactional
+    public EmailVerificationService.VerificationOutcome verifyEmailOtp(String verificationToken, String otp) {
+        if (emailVerificationService == null) {
+            return EmailVerificationService.VerificationOutcome.failure("SERVICE_UNAVAILABLE", "Dịch vụ xác thực OTP chưa sẵn sàng.", null);
+        }
+        return emailVerificationService.verifyOtp(verificationToken, otp);
+    }
+
+    @Transactional
+    public EmailVerificationService.ResendOutcome resendEmailOtp(String verificationToken, String clientIp) {
+        if (emailVerificationService == null) {
+            return EmailVerificationService.ResendOutcome.failure(503, "Dịch vụ xác thực OTP chưa sẵn sàng.", 0);
+        }
+        return emailVerificationService.resendOtp(verificationToken, clientIp);
     }
 
     // FR-6: Lấy thông tin cá nhân hiện tại

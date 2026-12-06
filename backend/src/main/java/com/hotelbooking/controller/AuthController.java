@@ -4,10 +4,13 @@ import com.hotelbooking.dto.AuthRequest;
 import com.hotelbooking.dto.AuthResponse;
 import com.hotelbooking.model.User;
 import com.hotelbooking.service.AuthService;
+import com.hotelbooking.service.EmailVerificationService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -22,24 +25,101 @@ public class AuthController {
         this.authService = authService;
     }
 
-    // FR-3 & FR-4: Đăng nhập
+    // FR-3 & FR-4: Đăng nhập (chặn tài khoản chưa xác thực email)
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
         AuthResponse response = authService.login(request);
         if (!response.isSuccess()) {
+            if (Boolean.TRUE.equals(response.getVerificationRequired())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+            }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
         }
         return ResponseEntity.ok(response);
     }
 
-    // FR-1 & FR-2: Đăng ký tài khoản mới
+    // FR-1 & FR-2: Đăng ký tài khoản mới + gửi Email OTP xác thực (không cấp JWT trước khi xác thực)
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody AuthRequest request) {
-        AuthResponse response = authService.register(request);
-        if (!response.isSuccess()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    public ResponseEntity<AuthResponse> register(@RequestBody AuthRequest request, HttpServletRequest httpRequest) {
+        try {
+            AuthResponse response = authService.register(request, resolveClientIp(httpRequest));
+            if (!response.isSuccess()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+            }
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (EmailVerificationService.OtpRateLimitException ex) {
+            AuthResponse rateErr = new AuthResponse(false, null, null, ex.getMessage());
+            rateErr.setRetryAfterSeconds(ex.getRetryAfterSeconds());
+            rateErr.setCode("OTP_RATE_LIMITED");
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(rateErr);
+        } catch (IllegalStateException ex) {
+            AuthResponse mailErr = new AuthResponse(false, null, null, ex.getMessage());
+            mailErr.setCode("EMAIL_DELIVERY_FAILED");
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(mailErr);
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // Xác thực Email OTP (danh tính được xác định từ verificationToken ký HMAC phía server)
+    @PostMapping("/verify-email-otp")
+    public ResponseEntity<?> verifyEmailOtp(@RequestBody(required = false) Map<String, String> body) {
+        String verificationToken = body != null ? body.get("verificationToken") : null;
+        String otp = body != null ? body.get("otp") : null;
+
+        EmailVerificationService.VerificationOutcome outcome = authService.verifyEmailOtp(verificationToken, otp);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("success", outcome.success());
+        res.put("code", outcome.code());
+        res.put("message", outcome.message());
+        if (outcome.success()) {
+            res.put("emailVerified", true);
+            return ResponseEntity.ok(res);
+        }
+        res.put("emailVerified", false);
+        if (outcome.remainingAttempts() != null) {
+            res.put("remainingAttempts", outcome.remainingAttempts());
+        }
+        HttpStatus status = "OTP_MAX_ATTEMPTS".equals(outcome.code())
+                ? HttpStatus.TOO_MANY_REQUESTS
+                : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(status).body(res);
+    }
+
+    // Gửi lại Email OTP (cooldown 60s, rate limit theo email & IP)
+    @PostMapping("/resend-email-otp")
+    public ResponseEntity<?> resendEmailOtp(
+            @RequestBody(required = false) Map<String, String> body,
+            HttpServletRequest httpRequest) {
+        String verificationToken = body != null ? body.get("verificationToken") : null;
+        try {
+            EmailVerificationService.ResendOutcome outcome =
+                    authService.resendEmailOtp(verificationToken, resolveClientIp(httpRequest));
+            Map<String, Object> res = new LinkedHashMap<>();
+            res.put("success", outcome.success());
+            res.put("message", outcome.message());
+            if (outcome.success() && outcome.issued() != null) {
+                res.put("verificationToken", outcome.issued().verificationToken());
+                res.put("maskedEmail", outcome.issued().maskedEmail());
+                res.put("expiresInSeconds", outcome.issued().expiresInSeconds());
+                res.put("resendCooldownSeconds", outcome.issued().resendCooldownSeconds());
+                return ResponseEntity.ok(res);
+            }
+            if (outcome.retryAfterSeconds() > 0) {
+                res.put("retryAfterSeconds", outcome.retryAfterSeconds());
+            }
+            return ResponseEntity.status(outcome.httpStatus()).body(res);
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("success", false, "code", "EMAIL_DELIVERY_FAILED", "message", ex.getMessage()));
+        }
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
+        if (request == null) return "unknown";
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }
 
     // FR-3: Đăng xuất và thu hồi token

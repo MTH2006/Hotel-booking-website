@@ -7,6 +7,12 @@ import com.hotelbooking.repository.*;
 import com.hotelbooking.security.AuthTokenService;
 import com.hotelbooking.security.PasswordService;
 import com.hotelbooking.service.BookingService;
+<<<<<<< Updated upstream
+=======
+import com.hotelbooking.service.EmailVerificationService;
+import com.hotelbooking.service.PaymentService;
+import java.time.LocalDateTime;
+>>>>>>> Stashed changes
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +51,8 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
     @Autowired private CustomerNotificationRepository notificationRepository;
     @Autowired private PasswordService passwordService;
     @Autowired private AuthTokenService tokenService;
+    @Autowired private EmailVerificationOtpRepository emailOtpRepository;
+    @Autowired private EmailVerificationService emailVerificationService;
 
     private User customer;
     private User admin;
@@ -231,9 +239,37 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
                                 "password", "Password@123"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.verificationRequired").value(true))
                 .andReturn();
-        Long newUserId = objectMapper.readTree(regRes.getResponse().getContentAsString()).get("user").get("id").asLong();
-        createdUserIds.add(newUserId);
+        JsonNode regJson = objectMapper.readTree(regRes.getResponse().getContentAsString());
+        assertTrue(regJson.path("token").isNull() || regJson.path("token").asText("").isEmpty());
+        String verificationToken = regJson.get("verificationToken").asText();
+        User registeredUser = userRepository.findByEmail(email).orElseThrow();
+        createdUserIds.add(registeredUser.getId());
+
+        // Login blocked before OTP verification
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", email,
+                                "password", "Password@123"))))
+                .andExpect(status().isForbidden());
+
+        // Complete email OTP verification
+        String knownOtp = "246810";
+        EmailVerificationOtp activeOtp = emailOtpRepository
+                .findTopByUserIdAndUsedFalseOrderByCreatedAtDesc(registeredUser.getId())
+                .orElseThrow();
+        activeOtp.setOtpHash(emailVerificationService.hashOtp(registeredUser.getId(), email, knownOtp));
+        emailOtpRepository.save(activeOtp);
+        mockMvc.perform(post("/api/auth/verify-email-otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "verificationToken", verificationToken,
+                                "otp", knownOtp))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.emailVerified").value(true));
 
         // FR-2: Login
         MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
