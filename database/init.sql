@@ -6,6 +6,7 @@
 -- \connect hotel_booking_db
 
 -- Clean up existing tables if necessary
+DROP TABLE IF EXISTS email_verification_otps CASCADE;
 DROP TABLE IF EXISTS password_reset_tokens CASCADE;
 DROP TABLE IF EXISTS customer_notifications CASCADE;
 DROP TABLE IF EXISTS faqs CASCADE;
@@ -32,8 +33,23 @@ CREATE TABLE users (
     phone VARCHAR(20),
     role VARCHAR(20) DEFAULT 'USER' CHECK (role IN ('USER', 'CUSTOMER', 'STAFF', 'MANAGER', 'ADMIN')),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    email_verified BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Bảng Email Verification OTPs (Lưu riêng, hash SHA-256/HMAC, hết hạn 5 phút, tối đa 5 lần thử)
+CREATE TABLE email_verification_otps (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    otp_hash VARCHAR(128) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 5,
+    used BOOLEAN NOT NULL DEFAULT FALSE,
+    verified_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_email_otp_user_active ON email_verification_otps(user_id, used, created_at DESC);
 
 -- Bảng Password Reset Tokens [FR-4, FR-5]
 CREATE TABLE password_reset_tokens (
@@ -151,9 +167,22 @@ CREATE TABLE reviews (
     booking_id BIGINT NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
     user_uuid VARCHAR(64) NOT NULL REFERENCES users(user_uuid) ON DELETE CASCADE,
     author_name VARCHAR(150) NOT NULL,
+    title VARCHAR(180),
     rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    cleanliness_rating INTEGER CHECK (cleanliness_rating IS NULL OR cleanliness_rating BETWEEN 1 AND 5),
+    facilities_rating INTEGER CHECK (facilities_rating IS NULL OR facilities_rating BETWEEN 1 AND 5),
+    location_rating INTEGER CHECK (location_rating IS NULL OR location_rating BETWEEN 1 AND 5),
+    service_rating INTEGER CHECK (service_rating IS NULL OR service_rating BETWEEN 1 AND 5),
+    staff_rating INTEGER CHECK (staff_rating IS NULL OR staff_rating BETWEEN 1 AND 5),
     comment TEXT NOT NULL CHECK (char_length(trim(comment)) BETWEEN 5 AND 3000),
+    images_json TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PUBLISHED', 'REJECTED')),
+    staff_reply TEXT,
+    staff_replier_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    staff_replier_name VARCHAR(150),
+    staff_replied_at TIMESTAMP,
+    staff_reply_updated_at TIMESTAMP,
+    staff_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -192,11 +221,44 @@ CREATE TABLE customer_notifications (
     booking_id VARCHAR(64) NOT NULL,
     user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     recipient_email VARCHAR(255),
+    review_id BIGINT REFERENCES reviews(id) ON DELETE SET NULL,
+    hotel_name VARCHAR(200),
+    target_url VARCHAR(500),
     type VARCHAR(50) NOT NULL,
     title VARCHAR(200) NOT NULL,
     message TEXT NOT NULL,
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Bảng Staff Notifications (Thông báo nhân viên khi có đánh giá mới)
+CREATE TABLE staff_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    staff_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    review_id BIGINT NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    hotel_id BIGINT,
+    hotel_name VARCHAR(200),
+    type VARCHAR(50) NOT NULL DEFAULT 'NEW_REVIEW',
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_staff_notif_user_review_type UNIQUE (staff_user_id, review_id, type)
+);
+
+-- Bảng Staff Shift Notes (Sổ ghi chú & bàn giao ca lễ tân)
+CREATE TABLE staff_shift_notes (
+    id BIGSERIAL PRIMARY KEY,
+    author_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    author_name VARCHAR(150) NOT NULL,
+    shift_name VARCHAR(60) NOT NULL DEFAULT 'Ca làm việc',
+    priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    content TEXT NOT NULL,
+    handed_over BOOLEAN NOT NULL DEFAULT FALSE,
+    acknowledged_by_name VARCHAR(150),
+    acknowledged_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Bảng FAQs (Câu hỏi thường gặp) [FR-96]

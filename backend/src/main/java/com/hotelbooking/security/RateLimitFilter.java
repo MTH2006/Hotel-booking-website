@@ -87,6 +87,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ("POST".equalsIgnoreCase(method) && path.startsWith("/api/auth/")
                 && (path.endsWith("/login")
                     || path.endsWith("/register")
+                    || path.endsWith("/verify-email-otp")
+                    || path.endsWith("/resend-email-otp")
                     || path.endsWith("/forgot-password")
                     || path.endsWith("/reset-password"))) {
             return true;

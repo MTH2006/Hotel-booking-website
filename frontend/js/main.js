@@ -205,6 +205,12 @@
         if (!response.ok) {
           return {
             success: false,
+            code: result.code,
+            verificationRequired: Boolean(result.verificationRequired),
+            verificationToken: result.verificationToken || null,
+            maskedEmail: result.maskedEmail || null,
+            expiresInSeconds: result.expiresInSeconds || null,
+            resendCooldownSeconds: result.resendCooldownSeconds ?? null,
             message: result.message || (type === 'register' ? 'Không thể tạo tài khoản.' : 'Email hoặc mật khẩu không chính xác.')
           };
         }
@@ -397,6 +403,10 @@
       await fetch(`${API_BASE_URL}/notifications/${id}/read`, { method: 'PUT', headers: authHeaders() }).catch(() => { });
     },
 
+    async markAllNotificationsRead() {
+      await fetch(`${API_BASE_URL}/notifications/read-all`, { method: 'PUT', headers: authHeaders() }).catch(() => { });
+    },
+
     async getFaqs() {
       try {
         const res = await fetch(`${API_BASE_URL}/faqs`, { signal: AbortSignal.timeout(4000) });
@@ -502,6 +512,7 @@
     await loadFeaturedHotels();
     updateUserUI();
     refreshNotificationBadge();
+    subscribeCustomerNotificationStream();
 
     const query = new URLSearchParams(window.location.search);
     const recoveryEmail = query.get('email');
@@ -510,6 +521,9 @@
       if (loginEmail) loginEmail.value = recoveryEmail;
     }
     if (query.get('auth') === 'login') openAuthModal('login');
+    if (query.get('verified') === '1') {
+      showToast('Xác thực email thành công! Bạn có thể đăng nhập ngay.', 'success');
+    }
   });
 
   // =========================================================================
@@ -1692,6 +1706,32 @@
     badge.style.display = unread > 0 ? 'inline-block' : 'none';
   }
 
+  let customerNotifSource = null;
+
+  function subscribeCustomerNotificationStream() {
+    if (customerNotifSource) {
+      try { customerNotifSource.close(); } catch {}
+      customerNotifSource = null;
+    }
+    const token = state.currentUser?.token;
+    if (!token || typeof EventSource === 'undefined') return;
+    try {
+      customerNotifSource = new EventSource(`${API_BASE_URL}/notifications/stream?token=${encodeURIComponent(token)}`);
+      customerNotifSource.addEventListener('notification-created', async (event) => {
+        let payload = {};
+        try { payload = JSON.parse(event.data || '{}'); } catch {}
+        await refreshNotificationBadge();
+        const modal = document.getElementById('notificationsModal');
+        if (modal && modal.classList.contains('active')) {
+          await openNotificationsModal();
+        }
+        if (payload.title) {
+          showToast(payload.title, 'info');
+        }
+      });
+    } catch {}
+  }
+
   async function openNotificationsModal() {
     const modal = document.getElementById('notificationsModal');
     const list = document.getElementById('notificationsList');
@@ -1703,18 +1743,43 @@
       list.innerHTML = '<div style="text-align:center; padding:24px; color:var(--text-secondary);">Bạn chưa có thông báo nào.</div>';
       return;
     }
-    list.innerHTML = items.map(n => {
+    const hasUnread = items.some(n => !n.read && !n.isRead);
+    const headerBar = hasUnread
+      ? '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;"><button type="button" id="btnMarkAllNotifRead" class="btn-pill btn-ghost" style="padding:5px 12px; font-size:0.75rem;">Đánh dấu tất cả đã đọc</button></div>'
+      : '';
+    list.innerHTML = headerBar + items.map(n => {
       const isRead = Boolean(n.read || n.isRead);
+      const targetUrl = n.targetUrl || (n.reviewId ? `reviews.html?reviewId=${n.reviewId}#review-${n.reviewId}` : '');
       return `
       <div style="border:1px solid ${isRead ? 'var(--border-subtle)' : 'var(--accent-primary)'}; border-radius:10px; padding:12px 14px; margin-bottom:10px; background:${isRead ? 'transparent' : 'rgba(162,123,92,0.08)'};">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <strong style="font-size:0.9rem;">${escapeHtml(n.title || 'Thông báo Hestora')}</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:0.9rem;">${escapeHtml(n.title || 'Thông báo Hestora')}</strong>
+            ${n.hotelName ? `<span style="font-size:0.72rem; padding:2px 8px; border-radius:999px; background:rgba(197,164,109,0.18); color:#8b6914; font-weight:600;">${escapeHtml(n.hotelName)}</span>` : ''}
+          </div>
           <small style="color:var(--text-muted);">${escapeHtml(String(n.createdAt || '').replace('T', ' ').slice(0, 16))}</small>
         </div>
         <p style="margin:6px 0 8px; font-size:0.85rem; color:var(--text-secondary);">${escapeHtml(n.message || '')}</p>
-        ${!isRead ? `<button type="button" class="btn-pill btn-ghost btn-mark-read" data-id="${n.id}" style="padding:4px 10px; font-size:0.75rem;">Đánh dấu đã đọc</button>` : '<span style="font-size:0.75rem; color:var(--text-muted);">Đã đọc</span>'}
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          ${targetUrl ? `<button type="button" class="btn-pill btn-primary btn-open-notif-target" data-id="${n.id}" data-url="${escapeHtml(targetUrl)}" style="padding:4px 12px; font-size:0.75rem;">Xem đánh giá &amp; phản hồi</button>` : ''}
+          ${!isRead ? `<button type="button" class="btn-pill btn-ghost btn-mark-read" data-id="${n.id}" style="padding:4px 10px; font-size:0.75rem;">Đánh dấu đã đọc</button>` : '<span style="font-size:0.75rem; color:var(--text-muted);">Đã đọc</span>'}
+        </div>
       </div>`;
     }).join('');
+
+    document.getElementById('btnMarkAllNotifRead')?.addEventListener('click', async () => {
+      await HotelAPI.markAllNotificationsRead();
+      await openNotificationsModal();
+      refreshNotificationBadge();
+    });
+
+    list.querySelectorAll('.btn-open-notif-target').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await HotelAPI.markNotificationRead(btn.dataset.id);
+        refreshNotificationBadge();
+        window.location.href = btn.dataset.url;
+      });
+    });
 
     list.querySelectorAll('.btn-mark-read').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -1884,6 +1949,18 @@
           const next = new URLSearchParams(window.location.search).get('next');
           if (next === 'change-password.html') window.location.href = next;
           if (document.getElementById('myBookingsModal')?.classList.contains('active')) renderMyBookingsList();
+        } else if (res.verificationRequired && res.verificationToken) {
+          try {
+            sessionStorage.setItem('hestora_pending_otp', JSON.stringify({
+              verificationToken: res.verificationToken,
+              maskedEmail: res.maskedEmail || email,
+              email,
+              expiresAt: Date.now() + (res.expiresInSeconds || 300) * 1000,
+              resendAvailableAt: Date.now() + (res.resendCooldownSeconds ?? 0) * 1000
+            }));
+          } catch (_) { }
+          showToast(res.message || 'Tài khoản chưa xác thực email. Đang chuyển tới trang nhập OTP...', 'error');
+          setTimeout(() => { window.location.href = 'verify-email-otp.html'; }, 700);
         } else {
           showToast(res.message || 'Email hoặc mật khẩu không đúng.', 'error');
         }
@@ -1904,7 +1981,20 @@
 
       try {
         const res = await HotelAPI.authUser('register', { name, email, phone, password });
-        if (res.success) {
+        if (res.success && res.verificationRequired && res.verificationToken) {
+          try {
+            sessionStorage.setItem('hestora_pending_otp', JSON.stringify({
+              verificationToken: res.verificationToken,
+              maskedEmail: res.maskedEmail || email,
+              email,
+              expiresAt: Date.now() + (res.expiresInSeconds || 300) * 1000,
+              resendAvailableAt: Date.now() + (res.resendCooldownSeconds || 60) * 1000
+            }));
+          } catch (_) { }
+          modal?.classList.remove('active');
+          showToast(res.message || 'Đã gửi mã OTP 6 chữ số tới email của bạn!', 'success');
+          setTimeout(() => { window.location.href = 'verify-email-otp.html'; }, 400);
+        } else if (res.success) {
           const loginEmail = document.getElementById('loginEmail');
           const loginPassword = document.getElementById('loginPassword');
           if (loginEmail) loginEmail.value = res.user?.email || email;

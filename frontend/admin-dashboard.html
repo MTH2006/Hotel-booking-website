@@ -5,201 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bảng Điều Hành & Quản Trị Hệ Thống (Admin Portal) | HESTORA</title>
   <link rel="icon" href="/assets/images/hestora_logo.jpg">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/ai-chatbot.css">
-  <style>
-    :root {
-      --bg-main: #141210;
-      --bg-surface: #1b1815;
-      --bg-card: #231f1c;
-      --accent-primary: #a27b5c;
-      --accent-light: #b88e68;
-      --accent-glow: rgba(162, 123, 92, 0.2);
-      --border-subtle: #2f2a25;
-      --border-light: #443c35;
-      --text-primary: #ffffff;
-      --text-secondary: #b5aea4;
-      --text-muted: #7e776f;
-      --status-red: #ef4444;
-      --status-green: #22c55e;
-      --status-amber: #f59e0b;
-      --status-blue: #3b82f6;
-    }
-
-    * { box-sizing: border-box; }
-    body { background: var(--bg-main); color: var(--text-primary); font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); margin: 0; padding: 0; overflow-x: hidden; }
-
-    /* Admin Layout Structure */
-    .admin-app-container { display: flex; height: 100vh; overflow: hidden; }
-
-    /* AdminSidebar */
-    .admin-sidebar { width: 290px; background: var(--bg-surface); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; flex-shrink: 0; }
-    .sidebar-brand { padding: 22px 24px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
-    .brand-title { font-family: var(--font-serif, serif); font-size: 20px; font-weight: 700; color: var(--accent-primary); text-decoration: none; letter-spacing: 1px; }
-    .admin-role-pill { background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-
-    .sidebar-nav { flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; }
-    .nav-group-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; padding: 12px 14px 4px; }
-    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; color: var(--text-secondary); text-decoration: none; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
-    .nav-item:hover { background: var(--bg-card); color: #fff; }
-    .nav-item.active { background: rgba(162, 123, 92, 0.15); color: var(--accent-light); border-color: var(--accent-primary); }
-    .nav-item .icon { font-size: 16px; width: 22px; text-align: center; }
-    .nav-badge { margin-left: auto; background: var(--accent-primary); color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
-
-    .sidebar-footer { padding: 16px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
-    .admin-profile-chip { display: flex; align-items: center; gap: 10px; overflow: hidden; }
-    .admin-avatar { width: 38px; height: 38px; border-radius: 50%; background: #dc2626; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
-    .admin-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-    .admin-meta strong { display: block; color: #fff; font-size: 13px; }
-
-    /* AdminMainWrapper */
-    .admin-main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-
-    /* AdminHeader */
-    .admin-header { height: 68px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .header-left { display: flex; align-items: center; gap: 16px; }
-    .breadcrumbs { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
-    .breadcrumbs span.current { color: #fff; font-weight: 600; }
-    .header-actions { display: flex; align-items: center; gap: 12px; }
-    .header-btn { background: var(--bg-card); border: 1px solid var(--border-light); color: var(--text-secondary); padding: 7px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .header-btn:hover { color: #fff; border-color: var(--accent-primary); }
-    .header-btn.accent { background: var(--accent-primary); color: #fff; border-color: var(--accent-primary); }
-    .header-btn.accent:hover { background: var(--accent-light); }
-
-    /* Content Body */
-    .admin-content-body { flex: 1; overflow-y: auto; padding: 28px 32px; }
-    .admin-tab-view { display: none; }
-    .admin-tab-view.active { display: block; }
-
-    /* KPI / Stat Cards */
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 28px; }
-    .kpi-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 20px; position: relative; }
-    .kpi-card .kpi-sub { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
-    .kpi-card .kpi-val { font-size: 28px; font-weight: 700; color: var(--accent-light); margin-top: 6px; }
-    .kpi-card .kpi-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
-    .kpi-badge { position: absolute; top: 18px; right: 18px; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 700; }
-    .badge-green { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
-    .badge-blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
-    .badge-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-red { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    /* Panels & Tables */
-    .panel-box { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
-    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
-    .panel-title { font-size: 17px; font-weight: 700; color: #fff; margin: 0; }
-    .panel-subtitle { font-size: 12.5px; color: var(--text-muted); margin: 3px 0 0; }
-
-    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
-    .data-table th { background: var(--bg-card); color: var(--text-secondary); padding: 12px 14px; font-weight: 600; border-bottom: 1px solid var(--border-subtle); }
-    .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--border-subtle); color: #fff; vertical-align: middle; }
-    .data-table tr:hover { background: var(--bg-card); }
-
-    /* Action Buttons */
-    .btn-sm-action { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 4px; }
-    .btn-action-edit { background: #3b82f6; color: white; }
-    .btn-action-delete { background: #dc2626; color: white; }
-    .btn-action-toggle { background: #6b7280; color: white; }
-    .btn-action-view { background: #0891b2; color: white; }
-    .btn-action-gold { background: var(--accent-primary); color: white; }
-
-    /* Filter Bar */
-    .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
-    .filter-input { background: var(--bg-card); border: 1px solid var(--border-light); color: #fff; padding: 9px 14px; border-radius: 8px; font-size: 13px; flex: 1; min-width: 220px; }
-    .filter-input:focus { border-color: var(--accent-primary); outline: none; }
-    .filter-select { background: var(--bg-card); border: 1px solid var(--border-light); color: #fff; padding: 9px 14px; border-radius: 8px; font-size: 13px; min-width: 160px; }
-    .filter-select:focus { border-color: var(--accent-primary); outline: none; }
-
-    /* Form Fields in Settings / Add Modals */
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-group label { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
-    .form-group input, .form-group select, .form-group textarea { background: var(--bg-card); border: 1px solid var(--border-light); color: #fff; padding: 10px 14px; border-radius: 8px; font-family: inherit; font-size: 13px; }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent-primary); outline: none; }
-    .form-group small { font-size: 11px; color: var(--text-muted); }
-
-    /* Responsive */
-    @media (max-width: 992px) {
-      .admin-sidebar { width: 240px; }
-      .admin-content-body { padding: 20px; }
-    }
-    @media (max-width: 768px) {
-      .admin-app-container { flex-direction: column; }
-      .admin-sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-subtle); }
-      .sidebar-nav { max-height: 200px; }
-    }
-    /* Promotion form modal */
-    .promo-modal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.65); }
-    .promo-modal.open { display: flex; }
-    .promo-modal-card { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; padding: 24px; }
-    .promo-modal-card h3 { margin: 0 0 16px; color: #fff; }
-    .promo-form-error { color: #f87171; font-size: 13px; margin-top: 10px; display: none; }
-    .promo-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-    .badge-gray { background: rgba(148,163,184,.2); color: #cbd5e1; }
-    .badge-red { background: rgba(248,113,113,.18); color: #f87171; }
-  </style>
+  <link rel="stylesheet" href="/css/admin-design-system.css">
 </head>
 <body>
 
   <div class="admin-app-container">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
+
     <!-- =========================================================================
          1. ADMIN SIDEBAR (AdminSidebar & AdminNavigation)
          ========================================================================= -->
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Điều hướng quản trị">
       <div class="sidebar-brand">
-        <a href="/index.html" class="brand-title">HESTORA</a>
-        <span class="admin-role-pill">ADMIN PORTAL</span>
+        <a href="/index.html" class="brand-logo-wrap" title="HESTORA Home">
+          <img src="/assets/images/hestora_logo.jpg" alt="HESTORA" class="brand-logo-img">
+          <div class="brand-text-col">
+            <span class="brand-title">HESTORA</span>
+            <span class="admin-role-pill">ADMIN PORTAL</span>
+          </div>
+        </a>
+        <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" title="Thu gọn / Mở rộng thanh bên" aria-label="Thu gọn thanh bên">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav" id="adminNav">
-        <div class="nav-group-label">ĐIỀU HÀNH & BÁO CÁO</div>
-        <a class="nav-item active" data-tab="tabDashboard" onclick="switchAdminTab('tabDashboard', this)">
-          <span class="icon">⌂</span> Dashboard Tổng Quan
+        <div class="nav-group-label">ĐIỀU HÀNH &amp; BÁO CÁO</div>
+        <a class="nav-item active" data-tab="tabDashboard" data-tooltip="Dashboard Tổng Quan" onclick="switchAdminTab('tabDashboard', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+          <span class="nav-label">Dashboard Tổng Quan</span>
         </a>
-        <a class="nav-item" data-tab="tabReports" onclick="switchAdminTab('tabReports', this)">
-          <span class="icon">📊</span> Quản Lý Báo Cáo
+        <a class="nav-item" data-tab="tabReports" data-tooltip="Quản Lý Báo Cáo" onclick="switchAdminTab('tabReports', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+          <span class="nav-label">Quản Lý Báo Cáo</span>
         </a>
-        <a class="nav-item" data-tab="tabPayments" onclick="switchAdminTab('tabPayments', this)">
-          <span class="icon">💳</span> Quản Lý Thanh Toán
+        <a class="nav-item" data-tab="tabPayments" data-tooltip="Quản Lý Thanh Toán" onclick="switchAdminTab('tabPayments', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+          <span class="nav-label">Quản Lý Thanh Toán</span>
         </a>
 
         <div class="nav-group-label">TÀI NGUYÊN KHÁCH SẠN</div>
-        <a class="nav-item" data-tab="tabHotels" onclick="switchAdminTab('tabHotels', this)">
-          <span class="icon">🏨</span> Quản Lý Khách Sạn
+        <a class="nav-item" data-tab="tabHotels" data-tooltip="Quản Lý Khách Sạn" onclick="switchAdminTab('tabHotels', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg></span>
+          <span class="nav-label">Quản Lý Khách Sạn</span>
         </a>
-        <a class="nav-item" data-tab="tabRooms" onclick="switchAdminTab('tabRooms', this)">
-          <span class="icon">🚪</span> Quản Lý Phòng
+        <a class="nav-item" data-tab="tabRooms" data-tooltip="Quản Lý Phòng" onclick="switchAdminTab('tabRooms', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg></span>
+          <span class="nav-label">Quản Lý Phòng</span>
         </a>
-        <a class="nav-item" data-tab="tabRoomTypes" onclick="switchAdminTab('tabRoomTypes', this)">
-          <span class="icon">🛏</span> Quản Lý Loại Phòng
+        <a class="nav-item" data-tab="tabRoomTypes" data-tooltip="Quản Lý Loại Phòng" onclick="switchAdminTab('tabRoomTypes', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg></span>
+          <span class="nav-label">Quản Lý Loại Phòng</span>
         </a>
-        <a class="nav-item" data-tab="tabServices" onclick="switchAdminTab('tabServices', this)">
-          <span class="icon">✨</span> Quản Lý Dịch Vụ
-        </a>
-
-        <div class="nav-group-label">NGHIỆP VỤ & KHÁCH HÀNG</div>
-        <a class="nav-item" data-tab="tabBookings" onclick="switchAdminTab('tabBookings', this)">
-          <span class="icon">📋</span> Quản Lý Đặt Phòng
-        </a>
-        <a class="nav-item" data-tab="tabStaff" onclick="switchAdminTab('tabStaff', this)">
-          <span class="icon">👔</span> Quản Lý Nhân Viên
-        </a>
-        <a class="nav-item" data-tab="tabCustomers" onclick="switchAdminTab('tabCustomers', this)">
-          <span class="icon">👥</span> Quản Lý Khách Hàng
-        </a>
-        <a class="nav-item" data-tab="tabReviews" onclick="switchAdminTab('tabReviews', this)">
-          <span class="icon">⭐</span> Quản Lý Đánh Giá
-        </a>
-        <a class="nav-item" data-tab="tabPromotions" onclick="switchAdminTab('tabPromotions', this)">
-          <span class="icon">🏷</span> Quản Lý Khuyến Mãi
+        <a class="nav-item" data-tab="tabServices" data-tooltip="Quản Lý Dịch Vụ" onclick="switchAdminTab('tabServices', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg></span>
+          <span class="nav-label">Quản Lý Dịch Vụ</span>
         </a>
 
-        <div class="nav-group-label">HỆ THỐNG & AI</div>
-        <a class="nav-item" data-tab="tabAIAssistant" onclick="switchAdminTab('tabAIAssistant', this)">
-          <span class="icon">🤖</span> AI & Knowledge Base
+        <div class="nav-group-label">NGHIỆP VỤ &amp; KHÁCH HÀNG</div>
+        <a class="nav-item" data-tab="tabBookings" data-tooltip="Quản Lý Đặt Phòng" onclick="switchAdminTab('tabBookings', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>
+          <span class="nav-label">Quản Lý Đặt Phòng</span>
+        </a>
+        <a class="nav-item" data-tab="tabStaff" data-tooltip="Quản Lý Nhân Viên" onclick="switchAdminTab('tabStaff', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <span class="nav-label">Quản Lý Nhân Viên</span>
+        </a>
+        <a class="nav-item" data-tab="tabCustomers" data-tooltip="Quản Lý Khách Hàng" onclick="switchAdminTab('tabCustomers', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><circle cx="19" cy="11" r="2"/><path d="M19 8v1"/><path d="M19 13v1"/></svg></span>
+          <span class="nav-label">Quản Lý Khách Hàng</span>
+        </a>
+        <a class="nav-item" data-tab="tabReviews" data-tooltip="Quản Lý Đánh Giá" onclick="switchAdminTab('tabReviews', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <span class="nav-label">Quản Lý Đánh Giá</span>
+        </a>
+        <a class="nav-item" data-tab="tabPromotions" data-tooltip="Quản Lý Khuyến Mãi" onclick="switchAdminTab('tabPromotions', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+          <span class="nav-label">Quản Lý Khuyến Mãi</span>
+        </a>
+
+        <div class="nav-group-label">HỆ THỐNG &amp; AI</div>
+        <a class="nav-item" data-tab="tabAIAssistant" data-tooltip="AI &amp; Knowledge Base" onclick="switchAdminTab('tabAIAssistant', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></span>
+          <span class="nav-label">AI &amp; Knowledge Base</span>
           <span class="nav-badge" id="aiHandoffCountBadge">0</span>
         </a>
-        <a class="nav-item" data-tab="tabSettings" onclick="switchAdminTab('tabSettings', this)">
-          <span class="icon">⚙</span> Cài Đặt Hệ Thống
+        <a class="nav-item" data-tab="tabSettings" data-tooltip="Cài Đặt Hệ Thống" onclick="switchAdminTab('tabSettings', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></span>
+          <span class="nav-label">Cài Đặt Hệ Thống</span>
         </a>
       </nav>
 
@@ -208,12 +101,16 @@
           <div class="admin-avatar" id="adminAvatar">AD</div>
           <div class="admin-meta">
             <strong id="adminFullName">Admin Hestora</strong>
-            <span style="color:var(--text-muted); font-size:11px;" id="adminEmail">admin@hotelbooking.com</span>
+            <span id="adminEmail">admin@hotelbooking.com</span>
           </div>
         </div>
-        <button onclick="logoutAdmin()" class="header-btn" title="Đăng xuất" style="padding:6px 10px;">Đăng xuất</button>
+        <button onclick="logoutAdmin()" class="logout-btn" data-tooltip="Đăng xuất" aria-label="Đăng xuất">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="logout-text">Đăng xuất</span>
+        </button>
       </div>
     </aside>
+    <div class="sidebar-floating-tooltip" id="sidebarTooltip" role="tooltip" aria-hidden="true"></div>
 
     <!-- =========================================================================
          2. MAIN WRAPPER (AdminHeader & AdminDashboard tabs)
@@ -222,18 +119,23 @@
       <!-- AdminHeader -->
       <header class="admin-header">
         <div class="header-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileSidebar()" aria-label="Mở menu điều hướng">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
           <div class="breadcrumbs">
             <span>Quản Trị Hệ Thống</span>
-            <span>/</span>
+            <span class="crumb-sep">/</span>
             <span class="current" id="breadcrumbTitle">Dashboard Tổng Quan</span>
           </div>
         </div>
         <div class="header-actions">
           <a href="/admin/ai-assistant" target="_blank" class="header-btn accent">
-            ⚡ Mở Trang AI Assistant
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Mở Trang AI Assistant</span>
           </a>
           <a href="/index.html" class="header-btn">
-            🌐 Xem Website Khách
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Xem Website Khách</span>
           </a>
         </div>
       </header>
@@ -246,29 +148,131 @@
              =================================================================== -->
         <section id="tabDashboard" class="admin-tab-view active">
           <div class="stats-grid">
+            <!-- KPI 1: Doanh thu tích lũy -->
             <div class="kpi-card">
-              <span class="kpi-sub">Doanh Thu Tích Lũy</span>
-              <div class="kpi-val" id="dashTotalRevenue">0đ</div>
-              <div class="kpi-desc">Tổng giá trị đơn đặt phòng</div>
-              <span class="kpi-badge badge-green">+18.5% tháng này</span>
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+                <span class="kpi-badge badge-green" id="dashRevenueBadge">30 ngày: 0đ</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Doanh Thu Tích Lũy</span>
+                <div class="kpi-val accent-pink" id="dashTotalRevenue">0đ</div>
+              </div>
+              <div class="kpi-bottom-row">
+                <div class="kpi-desc">Tổng giá trị đơn đặt phòng</div>
+                <svg class="kpi-sparkline" id="dashRevenueSpark" viewBox="0 0 78 28" aria-hidden="true"></svg>
+              </div>
             </div>
+
+            <!-- KPI 2: Tổng lượt đặt phòng -->
             <div class="kpi-card">
-              <span class="kpi-sub">Tổng Lượt Đặt Phòng</span>
-              <div class="kpi-val" id="dashTotalBookings">0</div>
-              <div class="kpi-desc">Bao gồm toàn bộ đơn</div>
-              <span class="kpi-badge badge-blue" id="dashPendingBadge">0 Chờ duyệt</span>
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box icon-purple" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+                <span class="kpi-badge badge-blue" id="dashPendingBadge">0 Chờ duyệt</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Tổng Lượt Đặt Phòng</span>
+                <div class="kpi-val" id="dashTotalBookings">0</div>
+              </div>
+              <div class="kpi-bottom-row">
+                <div class="kpi-desc" id="dashBookingsBreakdownDesc">Bao gồm toàn bộ đơn</div>
+                <svg class="kpi-sparkline" id="dashBookingsSpark" viewBox="0 0 78 28" aria-hidden="true"></svg>
+              </div>
             </div>
-              <div class="kpi-card">
+
+            <!-- KPI 3: Tỷ lệ lấp đầy phòng -->
+            <div class="kpi-card">
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box icon-indigo" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                </span>
+                <span class="kpi-badge badge-amber" id="dashOccupancyBadge">Dữ liệu thực</span>
+              </div>
+              <div>
                 <span class="kpi-sub">Tỷ Lệ Lấp Đầy Phòng</span>
                 <div class="kpi-val" id="dashOccupancyRate">0%</div>
-                <div class="kpi-desc">Trung bình toàn chuỗi</div>
-                <span class="kpi-badge badge-amber">Dữ liệu thực</span>
               </div>
+              <div>
+                <div class="kpi-desc" id="dashOccupancyRoomCount" style="margin-bottom:8px;">Trung bình toàn chuỗi</div>
+                <div class="kpi-progress-track">
+                  <div class="kpi-progress-fill" id="dashOccupancyProgress" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI 4: Yêu cầu chuyển tiếp AI -->
             <div class="kpi-card">
-              <span class="kpi-sub">Yêu Cầu Chuyển Tiếp AI</span>
-              <div class="kpi-val" id="dashHandoffs">0</div>
-              <div class="kpi-desc">Chờ nhân viên hỗ trợ</div>
-              <span class="kpi-badge badge-red" id="dashHandoffBadge">0 Pending</span>
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box icon-amber" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <span class="kpi-badge badge-red" id="dashHandoffBadge">0 Pending</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Yêu Cầu Chuyển Tiếp AI</span>
+                <div class="kpi-val" id="dashHandoffs">0</div>
+              </div>
+              <div>
+                <div class="kpi-desc" id="dashHandoffSummary" style="margin-bottom:8px;">Chờ nhân viên hỗ trợ</div>
+                <div class="kpi-progress-track">
+                  <div class="kpi-progress-fill" id="dashHandoffProgress" style="width: 0%; background: linear-gradient(90deg, #f59e0b, #ec4899);"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Data Analytics Grid (Lumelle-Inspired, 100% API Driven) -->
+          <div class="analytics-grid">
+            <div class="analytics-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Hiệu Suất Theo Khách Sạn</h3>
+                  <p class="panel-subtitle">Xếp hạng doanh thu thực tế từ dữ liệu đặt phòng hệ thống.</p>
+                </div>
+                <button class="header-btn" onclick="switchAdminTab('tabReports')">Xem báo cáo →</button>
+              </div>
+              <div class="rank-list" id="dashTopHotelsList">
+                <div style="color:var(--text-muted); font-size:13px; padding:18px 0; text-align:center;">Đang tải dữ liệu phân tích...</div>
+              </div>
+            </div>
+
+            <div class="analytics-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Công Suất &amp; Trạng Thái Đơn</h3>
+                  <p class="panel-subtitle">Tổng hợp trực tiếp từ API thống kê.</p>
+                </div>
+                <span class="badge-purple" id="dashTotalRoomsPill">0 phòng</span>
+              </div>
+              <div class="gauge-status-layout">
+                <div class="gauge-box">
+                  <svg class="gauge-svg" viewBox="0 0 210 118" aria-label="Biểu đồ tỷ lệ lấp đầy phòng">
+                    <defs>
+                      <linearGradient id="hestoraGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#ec4899" />
+                        <stop offset="55%" stop-color="#a855f7" />
+                        <stop offset="100%" stop-color="#818cf8" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M 20 100 A 85 85 0 0 1 190 100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="16" stroke-linecap="round" />
+                    <path id="dashGaugeArc" d="M 20 100 A 85 85 0 0 1 190 100" fill="none" stroke="url(#hestoraGaugeGrad)" stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267" style="transition: stroke-dashoffset 0.6s ease;" />
+                  </svg>
+                  <div class="gauge-center-text">
+                    <div class="gauge-pct" id="dashGaugePct">0%</div>
+                    <div class="gauge-caption" id="dashGaugeSub">0 / 0 phòng đang sử dụng</div>
+                  </div>
+                </div>
+                <div class="status-pills-grid" id="dashBookingStatusGrid">
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#3b82f6;"></span>Đã xác nhận</span><span class="status-mini-val" id="statCountConfirmed">0</span></div>
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#a855f7;"></span>Đang lưu trú</span><span class="status-mini-val" id="statCountCheckedIn">0</span></div>
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#22c55e;"></span>Hoàn tất</span><span class="status-mini-val" id="statCountCompleted">0</span></div>
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#ef4444;"></span>Đã hủy</span><span class="status-mini-val" id="statCountCancelled">0</span></div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -276,17 +280,17 @@
             <div class="panel-header">
               <div>
                 <h3 class="panel-title">Đơn Đặt Phòng Gần Đây</h3>
-                <p class="panel-subtitle">Theo dõi các giao dịch phát sinh tức thời trên nền tảng.</p>
+                <p class="panel-subtitle">Theo dõi các giao dịch phát sinh tức thời trên nền tảng. Nhấp vào đơn để xem chi tiết.</p>
               </div>
               <button class="header-btn" onclick="switchAdminTab('tabBookings')">Xem tất cả đơn →</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>Mã Đơn</th>
                     <th>Khách Hàng</th>
-                    <th>Khách Sạn & Phòng</th>
+                    <th>Khách Sạn &amp; Phòng</th>
                     <th>Thời Gian Lưu Trú</th>
                     <th>Tổng Tiền</th>
                     <th>Thanh Toán</th>
@@ -316,7 +320,7 @@
             <div class="filter-bar">
               <input type="text" id="staffSearchInput" class="filter-input" placeholder="Tìm theo tên, email, số điện thoại..." oninput="renderStaffTable()">
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -349,7 +353,7 @@
             <div class="filter-bar">
               <input type="text" id="customerSearchInput" class="filter-input" placeholder="Tìm theo tên, email, số điện thoại..." oninput="renderCustomersTable()">
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -380,7 +384,7 @@
               </div>
               <button class="header-btn accent" onclick="openAddHotelModal()">＋ Thêm Khách Sạn Mới</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -419,7 +423,7 @@
                 </select>
               </div>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -450,7 +454,7 @@
               </div>
               <button class="header-btn accent" onclick="openRoomModal()">＋ Thêm Loại Phòng</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -491,7 +495,7 @@
                 <option value="CANCELLED">Đã hủy</option>
               </select>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -537,7 +541,7 @@
             <div class="panel-header">
               <h3 class="panel-title">Nhật Ký Giao Dịch & Đối Soát Thanh Toán</h3>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -568,7 +572,7 @@
               </div>
               <button class="header-btn accent" onclick="alert('Thêm dịch vụ mới')">＋ Thêm Dịch Vụ Mới</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -598,7 +602,7 @@
                 <p class="panel-subtitle">Theo dõi phản hồi, chất lượng dịch vụ và phản hồi chính thức.</p>
               </div>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -629,7 +633,7 @@
               </div>
               <button class="header-btn accent" onclick="openAddPromoModal()">＋ Thêm Mã Khuyến Mãi</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -662,7 +666,7 @@
               </div>
               <button class="header-btn" onclick="exportAdminReport()">⭳ Xuất Báo Cáo Excel / PDF</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -715,7 +719,7 @@
             </div>
 
             <h4 style="color:#fff; margin:20px 0 10px;">Danh Sách Phiếu Hỗ Trợ Khách Hàng (Handoffs)</h4>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -786,7 +790,7 @@
               </div>
               <button class="header-btn accent" onclick="openAddFaqModal()">＋ Thêm FAQ Mới</button>
             </div>
-            <div style="overflow-x:auto;">
+            <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -892,34 +896,35 @@
   </div>
 
   <!-- ADMIN AUTH MODAL OVERLAY -->
-  <div id="adminAuthOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center;">
-    <div style="background:var(--bg-surface, #1b1815); border:1px solid var(--border-subtle, #2f2a25); border-radius:16px; padding:32px; width:100%; max-width:440px; box-shadow:0 20px 40px rgba(0,0,0,0.6);">
+  <div id="adminAuthOverlay" class="admin-auth-overlay">
+    <div class="admin-auth-card">
       <div style="text-align:center; margin-bottom:24px;">
-        <div style="font-family:var(--font-serif, serif); font-size:22px; font-weight:700; color:var(--accent-primary, #a27b5c); letter-spacing:1px;">HESTORA</div>
-        <div style="font-size:12px; font-weight:700; color:#dc2626; text-transform:uppercase; margin-top:4px; letter-spacing:0.5px;">XÁC THỰC QUẢN TRỊ VIÊN (ADMIN)</div>
-        <p style="font-size:12.5px; color:var(--text-muted, #7e776f); margin:8px 0 0;">Vui lòng đăng nhập tài khoản Quản trị viên để truy cập.</p>
+        <img src="/assets/images/hestora_logo.jpg" alt="HESTORA" style="width:48px; height:48px; border-radius:14px; object-fit:cover; border:1px solid var(--border-accent); box-shadow:0 8px 20px rgba(236,72,153,0.28); margin-bottom:10px;">
+        <div class="brand-title" style="font-size:22px;">HESTORA</div>
+        <div style="font-size:11.5px; font-weight:700; color:#f472b6; text-transform:uppercase; margin-top:4px; letter-spacing:0.8px;">XÁC THỰC QUẢN TRỊ VIÊN (ADMIN)</div>
+        <p style="font-size:12.5px; color:var(--text-muted); margin:8px 0 0;">Vui lòng đăng nhập tài khoản Quản trị viên để truy cập.</p>
       </div>
 
-      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" style="display:flex; flex-direction:column; gap:16px;">
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <label style="font-size:13px; color:var(--text-secondary, #b5aea4); font-weight:600;">Email Quản Trị</label>
-          <input type="email" id="adminLoginEmail" value="admin@hotelbooking.com" required style="background:var(--bg-card, #231f1c); border:1px solid var(--border-light, #443c35); color:#fff; padding:11px 14px; border-radius:8px; font-size:13px;">
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" style="display:flex; flex-direction:column; gap:15px;">
+        <div class="form-group">
+          <label for="adminLoginEmail">Email Quản Trị</label>
+          <input type="email" id="adminLoginEmail" value="admin@hotelbooking.com" required>
         </div>
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <label style="font-size:13px; color:var(--text-secondary, #b5aea4); font-weight:600;">Mật Khẩu</label>
-          <input type="password" id="adminLoginPassword" value="Password@123" required style="background:var(--bg-card, #231f1c); border:1px solid var(--border-light, #443c35); color:#fff; padding:11px 14px; border-radius:8px; font-size:13px;">
+        <div class="form-group">
+          <label for="adminLoginPassword">Mật Khẩu</label>
+          <input type="password" id="adminLoginPassword" value="Password@123" required>
         </div>
 
-        <button type="submit" id="btnAdminSubmitLogin" style="background:var(--accent-primary, #a27b5c); color:#fff; border:none; padding:12px; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer; margin-top:6px;">
+        <button type="submit" id="btnAdminSubmitLogin" class="header-btn accent" style="justify-content:center; padding:12px 16px; font-size:14px; margin-top:4px;">
           Đăng Nhập Vào Bảng Điều Hành
         </button>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
-          <a href="/index.html" style="font-size:12px; color:var(--text-muted, #7e776f); text-decoration:none;">← Quay về trang chủ</a>
-          <button type="button" onclick="quickFillAdminLogin()" style="background:transparent; border:none; color:var(--accent-light, #b88e68); font-size:12px; cursor:pointer; font-weight:600;">Tự động điền tài khoản</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+          <a href="/index.html" style="font-size:12px; color:var(--text-muted); text-decoration:none;">← Quay về trang chủ</a>
+          <button type="button" onclick="quickFillAdminLogin()" style="background:transparent; border:none; color:var(--accent-light); font-size:12px; cursor:pointer; font-weight:600;">Tự động điền tài khoản</button>
         </div>
       </form>
-      <div id="adminLoginError" style="display:none; margin-top:14px; padding:10px 14px; background:rgba(239, 68, 68, 0.15); border:1px solid rgba(239, 68, 68, 0.3); border-radius:8px; color:#f87171; font-size:12px;"></div>
+      <div id="adminLoginError" style="display:none; margin-top:14px; padding:10px 14px; background:rgba(239, 68, 68, 0.15); border:1px solid rgba(239, 68, 68, 0.3); border-radius:10px; color:#f87171; font-size:12px;"></div>
     </div>
   </div>
 
@@ -1128,6 +1133,8 @@
           allBookings = d.data || [];
           renderDashboardBookings();
           renderFullAdminBookings(allBookings);
+          updateKPIs();
+          renderDashboardAnalytics();
         }
       } catch (e) { console.error('Error bookings:', e); }
 
@@ -1138,6 +1145,7 @@
           allHotels = await resH.json();
           renderHotelsTable();
           renderReportsTable();
+          renderDashboardAnalytics();
         }
       } catch (e) { console.error('Error hotels:', e); }
 
@@ -1177,6 +1185,7 @@
           adminStats = await resS.json();
           customerStats = adminStats.customers || {};
           updateKPIs();
+          renderDashboardAnalytics();
           renderCustomersTable();
         }
       } catch (e) { console.error('Error statistics:', e); }
@@ -1219,10 +1228,16 @@
           allHandoffs = await resHandoff.json();
           renderAIHandoffs();
           const pending = allHandoffs.filter(h => h.status === 'PENDING').length;
+          const totalH = allHandoffs.length;
+          const resolved = totalH - pending;
           document.getElementById('aiHandoffCountBadge').innerText = pending;
           document.getElementById('dashHandoffs').innerText = pending;
           document.getElementById('dashHandoffBadge').innerText = `${pending} Pending`;
           document.getElementById('aiPendingCount').innerText = pending;
+          const summaryEl = document.getElementById('dashHandoffSummary');
+          const progEl = document.getElementById('dashHandoffProgress');
+          if (summaryEl) summaryEl.innerText = totalH > 0 ? `${resolved}/${totalH} yêu cầu đã xử lý` : 'Chờ nhân viên hỗ trợ';
+          if (progEl) progEl.style.width = totalH > 0 ? `${Math.round((resolved / totalH) * 100)}%` : '0%';
         }
       } catch (e) { console.error('Error AI handoffs:', e); }
 
@@ -1230,16 +1245,88 @@
       loadPromotions();
     }
 
+    function getBookingStatusMeta(status) {
+      const st = String(status || 'PENDING').toUpperCase();
+      if (st === 'CONFIRMED') return { label: 'CONFIRMED', cls: 'badge-blue' };
+      if (st === 'CHECKED_IN') return { label: 'CHECKED_IN', cls: 'badge-purple' };
+      if (st === 'COMPLETED' || st === 'CHECKED_OUT') return { label: st, cls: 'badge-green' };
+      if (st === 'CANCELLED' || st === 'REJECTED') return { label: st, cls: 'badge-red' };
+      return { label: st, cls: 'badge-amber' };
+    }
+
+    function getPaymentStatusMeta(status) {
+      const st = String(status || 'UNPAID').toUpperCase();
+      if (st === 'PAID') return { label: 'PAID', cls: 'badge-green' };
+      if (st === 'REFUNDED') return { label: 'REFUNDED', cls: 'badge-red' };
+      return { label: st, cls: 'badge-amber' };
+    }
+
+    function renderMiniSparkline(svgId, values, strokeColor) {
+      const svg = document.getElementById(svgId);
+      if (!svg) return;
+      if (!values || values.length === 0) {
+        svg.innerHTML = `<line x1="2" y1="22" x2="76" y2="22" stroke="rgba(255,255,255,0.12)" stroke-width="2" stroke-dasharray="3 3"/>`;
+        return;
+      }
+      const w = 78, h = 28, pad = 3;
+      const maxVal = Math.max(...values, 1);
+      const pts = values.map((v, i) => {
+        const x = values.length === 1 ? w / 2 : pad + (i / (values.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v / maxVal) * (h - pad * 2));
+        return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      });
+      if (pts.length === 1) {
+        const [x, y] = pts[0];
+        svg.innerHTML = `<line x1="4" y1="${y}" x2="74" y2="${y}" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="3" fill="${strokeColor}"/>`;
+        return;
+      }
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+      const areaD = `${d} L ${pts[pts.length - 1][0]} ${h} L ${pts[0][0]} ${h} Z`;
+      svg.innerHTML = `
+        <path d="${areaD}" fill="${strokeColor}" fill-opacity="0.16"></path>
+        <path d="${d}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+      `;
+    }
+
     function updateKPIs() {
-      const totalRev = adminStats?.revenue?.totalRevenue ?? allBookings.filter(b => b.status !== 'CANCELLED').reduce((s, b) => s + (b.totalPrice || 0), 0);
-      const pendingCount = allBookings.filter(b => b.status === 'PENDING').length;
+      const activeBookings = allBookings.filter(b => b.status !== 'CANCELLED');
+      const totalRev = adminStats?.revenue?.totalRevenue ?? activeBookings.reduce((s, b) => s + (b.totalPrice || 0), 0);
+      const monthlyRev = adminStats?.revenue?.monthlyRevenue;
+      const pendingCount = adminStats?.bookingCounts?.PENDING ?? allBookings.filter(b => b.status === 'PENDING').length;
+      const totalCount = adminStats?.bookingCounts?.TOTAL ?? allBookings.length;
       const occ = adminStats?.occupancy?.occupancyRatePercent ?? 0;
+      const occRooms = adminStats?.occupancy?.occupiedRooms ?? 0;
+      const totalRooms = adminStats?.occupancy?.totalRooms ?? 0;
 
       document.getElementById('dashTotalRevenue').innerText = Number(totalRev || 0).toLocaleString('vi-VN') + 'đ';
-      document.getElementById('dashTotalBookings').innerText = allBookings.length;
+      const revBadge = document.getElementById('dashRevenueBadge');
+      if (revBadge) {
+        revBadge.innerText = monthlyRev != null
+          ? `30 ngày: ${Number(monthlyRev).toLocaleString('vi-VN')}đ`
+          : `${activeBookings.length} đơn hợp lệ`;
+      }
+
+      document.getElementById('dashTotalBookings').innerText = totalCount;
       document.getElementById('dashPendingBadge').innerText = `${pendingCount} Chờ duyệt`;
+      const bDesc = document.getElementById('dashBookingsBreakdownDesc');
+      if (bDesc) {
+        const doneCount = allBookings.filter(b => b.status === 'COMPLETED' || b.status === 'CHECKED_OUT').length;
+        bDesc.innerText = totalCount > 0 ? `${doneCount} hoàn tất · ${activeBookings.length} hiệu lực` : 'Bao gồm toàn bộ đơn';
+      }
+
       const occEl = document.getElementById('dashOccupancyRate');
       if (occEl) occEl.innerText = `${occ}%`;
+      const occBadge = document.getElementById('dashOccupancyBadge');
+      if (occBadge) occBadge.innerText = totalRooms > 0 ? `${occRooms}/${totalRooms} phòng` : 'Dữ liệu thực';
+      const occDesc = document.getElementById('dashOccupancyRoomCount');
+      if (occDesc) occDesc.innerText = totalRooms > 0 ? `${occRooms} phòng đang có khách / ${totalRooms} tổng` : 'Trung bình toàn chuỗi';
+      const occProg = document.getElementById('dashOccupancyProgress');
+      if (occProg) occProg.style.width = `${Math.min(100, Math.max(0, Number(occ) || 0))}%`;
+
+      // Real sparklines from recent bookings sorted chronologically
+      const recentChrono = [...allBookings].slice(0, 8).reverse();
+      renderMiniSparkline('dashRevenueSpark', recentChrono.map(b => b.status === 'CANCELLED' ? 0 : (b.totalPrice || 0)), '#ec4899');
+      renderMiniSparkline('dashBookingsSpark', recentChrono.map(b => b.roomCount || 1), '#a855f7');
 
       const paidRev = allPayments.filter(p => p.status === 'SUCCESS').reduce((s, p) => s + (p.amount || 0), 0);
       const unpaidRev = allBookings.filter(b => b.status !== 'CANCELLED' && b.paymentStatus !== 'PAID').reduce((s, b) => s + (b.totalPrice || 0), 0);
@@ -1252,6 +1339,85 @@
       if (cashlessEl) cashlessEl.innerText = `${cashlessPct}%`;
     }
 
+    function renderDashboardAnalytics() {
+      // 1. Top Hotels Real Revenue Ranking
+      const listEl = document.getElementById('dashTopHotelsList');
+      if (listEl) {
+        let topHotels = Array.isArray(adminStats?.topHotels) ? adminStats.topHotels : [];
+        if (topHotels.length === 0 && allHotels.length > 0 && allBookings.length > 0) {
+          const revMap = new Map();
+          allBookings.filter(b => b.status !== 'CANCELLED' && b.hotelId != null).forEach(b => {
+            revMap.set(b.hotelId, (revMap.get(b.hotelId) || 0) + (b.totalPrice || 0));
+          });
+          topHotels = allHotels.map(h => ({
+            hotelId: h.id,
+            hotelName: h.name,
+            city: h.city || '',
+            totalRevenue: revMap.get(h.id) || 0
+          })).sort((a, b) => b.totalRevenue - a.totalRevenue).slice(0, 5);
+        }
+
+        if (!topHotels.length) {
+          listEl.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:24px 0; text-align:center;">Chưa có dữ liệu doanh thu theo khách sạn.</div>';
+        } else {
+          const maxRev = Math.max(...topHotels.map(h => Number(h.totalRevenue) || 0), 1);
+          const barPalette = [
+            'linear-gradient(90deg, #ec4899, #f472b6)',
+            'linear-gradient(90deg, #a855f7, #c084fc)',
+            'linear-gradient(90deg, #818cf8, #60a5fa)',
+            'linear-gradient(90deg, #f59e0b, #fbbf24)',
+            'linear-gradient(90deg, #22c55e, #4ade80)'
+          ];
+          const pillPalette = ['badge-pink', 'badge-purple', 'badge-blue', 'badge-amber', 'badge-green'];
+          listEl.innerHTML = topHotels.map((h, idx) => {
+            const rev = Number(h.totalRevenue) || 0;
+            const pct = Math.round((rev / maxRev) * 100);
+            return `
+              <div class="rank-row">
+                <span class="rank-idx">0${idx + 1}</span>
+                <div style="min-width:0;">
+                  <div class="rank-name">${escapeHtml(h.hotelName || `Khách sạn #${h.hotelId}`)}</div>
+                  ${h.city ? `<span class="rank-sub">${escapeHtml(h.city)}</span>` : ''}
+                </div>
+                <div class="rank-bar-track">
+                  <div class="rank-bar-fill" style="width:${pct}%; background:${barPalette[idx % barPalette.length]};"></div>
+                </div>
+                <span class="rank-pill ${pillPalette[idx % pillPalette.length]}">${rev.toLocaleString('vi-VN')}đ</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. Occupancy Semi-Circular Gauge + Real Status Counts
+      const occ = Math.min(100, Math.max(0, Number(adminStats?.occupancy?.occupancyRatePercent ?? 0)));
+      const occRooms = adminStats?.occupancy?.occupiedRooms ?? 0;
+      const totalRooms = adminStats?.occupancy?.totalRooms ?? 0;
+
+      const arc = document.getElementById('dashGaugeArc');
+      if (arc) {
+        const totalLen = 267;
+        arc.style.strokeDashoffset = String(totalLen - (totalLen * occ) / 100);
+      }
+      const pctEl = document.getElementById('dashGaugePct');
+      if (pctEl) pctEl.innerText = `${occ}%`;
+      const subEl = document.getElementById('dashGaugeSub');
+      if (subEl) subEl.innerText = `${occRooms} / ${totalRooms} phòng đang sử dụng`;
+      const pillEl = document.getElementById('dashTotalRoomsPill');
+      if (pillEl) pillEl.innerText = `${totalRooms} tổng phòng`;
+
+      const counts = adminStats?.bookingCounts || {};
+      const countBy = (st) => counts[st] ?? allBookings.filter(b => b.status === st).length;
+      const elConf = document.getElementById('statCountConfirmed');
+      const elIn = document.getElementById('statCountCheckedIn');
+      const elDone = document.getElementById('statCountCompleted');
+      const elCan = document.getElementById('statCountCancelled');
+      if (elConf) elConf.innerText = countBy('CONFIRMED');
+      if (elIn) elIn.innerText = countBy('CHECKED_IN');
+      if (elDone) elDone.innerText = countBy('COMPLETED');
+      if (elCan) elCan.innerText = countBy('CANCELLED');
+    }
+
     // =========================================================================
     // RENDERING FUNCTIONS (100% REAL APIs)
     // =========================================================================
@@ -1259,42 +1425,54 @@
       const tbody = document.getElementById('dashBookingsTbody');
       const recent = allBookings.slice(0, 5);
       if (recent.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Không có đơn đặt phòng nào.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:26px;">Không có đơn đặt phòng nào.</td></tr>';
         return;
       }
-      tbody.innerHTML = recent.map(b => `
-        <tr>
-          <td><strong>${escapeHtml(b.bookingId)}</strong></td>
+      tbody.innerHTML = recent.map(b => {
+        const payMeta = getPaymentStatusMeta(b.paymentStatus);
+        const stMeta = getBookingStatusMeta(b.status);
+        const safeId = escapeHtml(b.bookingId);
+        return `
+        <tr class="clickable-row" onclick="openBookingDetailModal('${safeId}')">
+          <td><span class="code-pill">${safeId}</span></td>
           <td><strong>${escapeHtml(b.guestName)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(b.guestPhone || '')}</small></td>
-          <td>${escapeHtml(b.hotelName)}<br><small style="color:var(--text-muted);">${escapeHtml(b.roomType)}</small></td>
-          <td>${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</td>
-          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
-          <td><span class="badge-tag" style="background:${b.paymentStatus==='PAID'?'#059669':'#ca8a04'}; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px;">${escapeHtml(b.paymentStatus || 'UNPAID')}</span></td>
-          <td><span class="badge-tag" style="background:${b.status==='CONFIRMED'?'#2563eb':'#4b5563'}; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px;">${escapeHtml(b.status)}</span></td>
-        </tr>
-      `).join('');
+          <td><strong>${escapeHtml(b.hotelName)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(b.roomType)}</small></td>
+          <td><span class="date-range-text">${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</span></td>
+          <td><span class="money-text">${(b.totalPrice || 0).toLocaleString('vi-VN')} VNĐ</span></td>
+          <td><span class="${payMeta.cls}">${escapeHtml(payMeta.label)}</span></td>
+          <td>
+            <div class="status-cell-wrap">
+              <span class="${stMeta.cls}">${escapeHtml(stMeta.label)}</span>
+              <button type="button" class="row-detail-btn" onclick="event.stopPropagation(); openBookingDetailModal('${safeId}')">Chi tiết</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
     }
 
     function renderFullAdminBookings(list) {
       const tbody = document.getElementById('adminBookingsTableBody');
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Không tìm thấy đơn nào.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:26px;">Không tìm thấy đơn nào.</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map(b => `
+      tbody.innerHTML = list.map(b => {
+        const payMeta = getPaymentStatusMeta(b.paymentStatus);
+        const stMeta = getBookingStatusMeta(b.status);
+        return `
         <tr>
-          <td><strong>${escapeHtml(b.bookingId)}</strong></td>
+          <td><span class="code-pill">${escapeHtml(b.bookingId)}</span></td>
           <td><strong>${escapeHtml(b.guestName)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(b.guestPhone || '')}</small></td>
           <td>${escapeHtml(b.hotelName)} - ${escapeHtml(b.roomType)} (${b.roomCount || 1}P)</td>
-          <td>${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</td>
-          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
-          <td><span class="badge-tag" style="background:${b.paymentStatus==='PAID'?'#059669':'#ca8a04'}; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px;">${escapeHtml(b.paymentStatus || 'UNPAID')}</span></td>
-          <td><span class="badge-tag" style="background:#2563eb; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px;">${escapeHtml(b.status)}</span></td>
+          <td><span class="date-range-text">${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</span></td>
+          <td><span class="money-text">${(b.totalPrice || 0).toLocaleString('vi-VN')} VNĐ</span></td>
+          <td><span class="${payMeta.cls}">${escapeHtml(payMeta.label)}</span></td>
+          <td><span class="${stMeta.cls}">${escapeHtml(stMeta.label)}</span></td>
           <td>
             <button class="btn-sm-action btn-action-view" onclick="openBookingDetailModal('${escapeHtml(b.bookingId)}')">Chi tiết / Xử lý</button>
           </td>
-        </tr>
-      `).join('');
+        </tr>`;
+      }).join('');
     }
 
     function openBookingDetailModal(bookingId) {
@@ -1577,12 +1755,12 @@
           <td>${r.capacity || 2} Khách</td>
           <td><strong>${(r.pricePerNight || 0).toLocaleString()}đ</strong></td>
           <td>
-            <span class="badge-tag" style="background:${r.status==='AVAILABLE'?'#16a34a':(r.status==='OCCUPIED'?'#dc2626':'#ca8a04')}; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px;">
+            <span class="${r.status==='AVAILABLE'?'badge-green':(r.status==='OCCUPIED'?'badge-red':'badge-amber')}">
               ${escapeHtml(r.status || 'AVAILABLE')}
             </span>
           </td>
           <td style="white-space:nowrap;">
-            <select onchange="updateRoomStatus(${r.id}, this.value)" style="background:var(--bg-card); color:#fff; border:1px solid var(--border-light); padding:4px 8px; border-radius:6px; font-size:12px;">
+            <select onchange="updateRoomStatus(${r.id}, this.value)" class="filter-select" style="min-width:130px; padding:5px 9px; font-size:12px;">
               <option value="AVAILABLE" ${r.status==='AVAILABLE'?'selected':''}>AVAILABLE</option>
               <option value="OCCUPIED" ${r.status==='OCCUPIED'?'selected':''}>OCCUPIED</option>
               <option value="CLEANING" ${r.status==='CLEANING'?'selected':''}>CLEANING</option>
@@ -1901,7 +2079,7 @@
           <td>${escapeHtml(h.customerPhone || 'Chưa có')}</td>
           <td>${escapeHtml(h.questionSummary || 'Cần hỗ trợ tư vấn đặt phòng')}</td>
           <td>${h.assignedStaffId ? `Nhân viên #${h.assignedStaffId}` : '<span style="color:#eab308;">Chưa gán</span>'}</td>
-          <td><span class="badge-tag" style="background:${h.status==='RESOLVED'?'#16a34a':'#dc2626'}; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px;">${h.status}</span></td>
+          <td><span class="${h.status==='RESOLVED'?'badge-green':'badge-red'}">${escapeHtml(h.status)}</span></td>
           <td>
             <a href="/admin/ai-assistant" target="_blank" class="btn-sm-action btn-action-view" style="text-decoration:none;">Xử lý tại AI Panel ↗</a>
           </td>
@@ -1931,8 +2109,70 @@
     }
 
     // =========================================================================
-    // MODALS & NAVIGATION
+    // SIDEBAR COLLAPSE, MOBILE DRAWER & NAVIGATION
     // =========================================================================
+    function hideSidebarTooltip() {
+      const tip = document.getElementById('sidebarTooltip');
+      if (!tip) return;
+      tip.classList.remove('visible');
+      tip.setAttribute('aria-hidden', 'true');
+    }
+
+    function initSidebarTooltips() {
+      const sidebar = document.getElementById('adminSidebar');
+      const tip = document.getElementById('sidebarTooltip');
+      const nav = document.getElementById('adminNav');
+      if (!sidebar || !tip) return;
+
+      const targets = sidebar.querySelectorAll('[data-tooltip]');
+      targets.forEach((el) => {
+        const show = () => {
+          if (!sidebar.classList.contains('collapsed') || window.innerWidth <= 992) {
+            hideSidebarTooltip();
+            return;
+          }
+          const text = el.getAttribute('data-tooltip');
+          if (!text) return;
+          const rect = el.getBoundingClientRect();
+          tip.textContent = text;
+          tip.style.left = `${Math.round(rect.right + 12)}px`;
+          tip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+          tip.setAttribute('aria-hidden', 'false');
+          tip.classList.add('visible');
+        };
+        el.addEventListener('mouseenter', show);
+        el.addEventListener('focus', show);
+        el.addEventListener('mouseleave', hideSidebarTooltip);
+        el.addEventListener('blur', hideSidebarTooltip);
+      });
+
+      nav?.addEventListener('scroll', hideSidebarTooltip, { passive: true });
+      window.addEventListener('resize', hideSidebarTooltip);
+    }
+
+    function toggleSidebarCollapse() {
+      const sidebar = document.getElementById('adminSidebar');
+      if (!sidebar) return;
+      const collapsed = sidebar.classList.toggle('collapsed');
+      hideSidebarTooltip();
+      try { localStorage.setItem('hestora_admin_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('adminSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (!sidebar) return;
+      const open = sidebar.classList.toggle('mobile-open');
+      if (backdrop) backdrop.classList.toggle('open', open);
+    }
+
+    function closeMobileSidebar() {
+      const sidebar = document.getElementById('adminSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (sidebar) sidebar.classList.remove('mobile-open');
+      if (backdrop) backdrop.classList.remove('open');
+    }
+
     function switchAdminTab(tabId, el) {
       document.querySelectorAll('.admin-tab-view').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('#adminNav .nav-item').forEach(n => n.classList.remove('active'));
@@ -1964,28 +2204,16 @@
         'tabSettings': 'Cài Đặt Hệ Thống'
       };
       document.getElementById('breadcrumbTitle').innerText = titles[tabId] || 'Quản Trị';
-    }
-
-    function openAddStaffModal() {
-      const name = prompt('Nhập họ và tên nhân viên mới:');
-      if (!name) return;
-      const email = prompt('Nhập email nhân viên:');
-      if (!email) return;
-      const phone = prompt('Nhập số điện thoại nhân viên:');
-      staffMembers.push({
-        id: staffMembers.length + 1,
-        name,
-        email,
-        phone: phone || '0900000000',
-        role: 'STAFF',
-        shift: 'Ca Sáng (06:00 - 14:00)',
-        active: true
-      });
-      alert(`Đã tạo tài khoản nhân viên ${name} thành công!`);
-      renderStaffTable();
+      closeMobileSidebar();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem('hestora_admin_sidebar_collapsed') === '1') {
+          document.getElementById('adminSidebar')?.classList.add('collapsed');
+        }
+      } catch (e) {}
+      initSidebarTooltips();
       document.getElementById('promoForm')?.addEventListener('submit', submitPromoForm);
 
       document.getElementById('adminHotelForm')?.addEventListener('submit', async (e) => {
@@ -2306,10 +2534,6 @@
         await loadPromotions();
       } catch (ex) { alert('Không thể xóa: ' + ex.message); }
     }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('promoForm')?.addEventListener('submit', submitPromoForm);
-    });
 
     function escapeHtml(str) {
       if (!str) return '';

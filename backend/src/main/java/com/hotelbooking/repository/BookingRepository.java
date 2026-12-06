@@ -32,6 +32,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         List<Booking> findByGuestEmailIgnoreCaseAndStatusAndCheckOutLessThanEqualOrderByCheckOutDesc(
                         String guestEmail, String status, LocalDate checkOut);
 
+        @Query("SELECT b FROM Booking b WHERE b.status = 'COMPLETED' AND b.checkOut <= :today " +
+                        "AND ((:userId IS NOT NULL AND b.userId = :userId) OR LOWER(b.guestEmail) = LOWER(:guestEmail)) " +
+                        "ORDER BY b.checkOut DESC, b.createdAt DESC")
+        List<Booking> findEligibleCompletedBookings(
+                        @Param("userId") Long userId,
+                        @Param("guestEmail") String guestEmail,
+                        @Param("today") LocalDate today);
+
         @Query("SELECT COALESCE(SUM(COALESCE(b.roomCount, 1)), 0) FROM Booking b WHERE " +
                         "b.hotelId = :hotelId AND " +
                         "b.roomType = :roomType AND " +

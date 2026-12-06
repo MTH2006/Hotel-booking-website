@@ -24,7 +24,17 @@ public class CustomerNotification {
     @Column(name = "recipient_email", length = 255)
     private String recipientEmail;
 
-    // PAYMENT_SUCCESS, PAYMENT_FAILURE, BOOKING_CANCELLED...
+    // Lien ket danh gia (neu thong bao ve phan hoi danh gia)
+    @Column(name = "review_id")
+    private Long reviewId;
+
+    @Column(name = "hotel_name", length = 200)
+    private String hotelName;
+
+    @Column(name = "target_url", length = 500)
+    private String targetUrl;
+
+    // PAYMENT_SUCCESS, PAYMENT_FAILURE, BOOKING_CANCELLED, REVIEW_REPLY...
     @Column(nullable = false, length = 50)
     private String type;
 
@@ -73,6 +83,30 @@ public class CustomerNotification {
 
     public void setRecipientEmail(String recipientEmail) {
         this.recipientEmail = recipientEmail;
+    }
+
+    public Long getReviewId() {
+        return reviewId;
+    }
+
+    public void setReviewId(Long reviewId) {
+        this.reviewId = reviewId;
+    }
+
+    public String getHotelName() {
+        return hotelName;
+    }
+
+    public void setHotelName(String hotelName) {
+        this.hotelName = hotelName;
+    }
+
+    public String getTargetUrl() {
+        return targetUrl;
+    }
+
+    public void setTargetUrl(String targetUrl) {
+        this.targetUrl = targetUrl;
     }
 
     public String getType() {

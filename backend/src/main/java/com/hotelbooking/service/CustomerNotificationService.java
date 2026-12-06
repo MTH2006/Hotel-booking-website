@@ -64,4 +64,21 @@ public class CustomerNotificationService {
 
         return Optional.of(repository.save(notification));
     }
+
+    @Transactional
+    public int markAllAsRead(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("Nguoi dung khong hop le.");
+        }
+        List<CustomerNotification> all = repository.findByUserIdOrderByCreatedAtDesc(userId);
+        int count = 0;
+        for (CustomerNotification item : all) {
+            if (!item.isRead()) {
+                item.setRead(true);
+                repository.save(item);
+                count++;
+            }
+        }
+        return count;
+    }
 }

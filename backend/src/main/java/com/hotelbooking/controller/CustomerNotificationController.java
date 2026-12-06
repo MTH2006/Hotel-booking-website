@@ -1,13 +1,16 @@
-
 package com.hotelbooking.controller;
 
 import com.hotelbooking.model.CustomerNotification;
 import com.hotelbooking.model.User;
 import com.hotelbooking.security.AccessControlService;
+import com.hotelbooking.service.CustomerNotificationRealtimeService;
 import com.hotelbooking.service.CustomerNotificationService;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -23,6 +26,9 @@ public class CustomerNotificationController {
 
     private final CustomerNotificationService notificationService;
     private final AccessControlService accessControl;
+
+    @Autowired(required = false)
+    private CustomerNotificationRealtimeService realtimeService;
 
     public CustomerNotificationController(
             CustomerNotificationService notificationService,
@@ -137,5 +143,34 @@ public class CustomerNotificationController {
                         "notification", updated.get()
                 )
         );
+    }
+
+    @PutMapping("/read-all")
+    public ResponseEntity<?> markAllNotificationsAsRead(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Optional<User> currentUser = accessControl.authenticate(authorization);
+        if (currentUser.isEmpty()) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "Vui long dang nhap."));
+        }
+        if (!currentUser.get().isActive()) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "Tai khoan da bi khoa."));
+        }
+        int updatedCount = notificationService.markAllAsRead(currentUser.get().getId());
+        return ResponseEntity.ok(Map.of("success", true, "updatedCount", updatedCount));
+    }
+
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<SseEmitter> streamMyNotifications(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(value = "token", required = false) String tokenParam) {
+        String effectiveAuth = (authorization != null && !authorization.isBlank())
+                ? authorization
+                : (tokenParam != null && !tokenParam.isBlank() ? "Bearer " + tokenParam.trim() : null);
+
+        Optional<User> currentUser = accessControl.authenticate(effectiveAuth);
+        if (currentUser.isEmpty() || !currentUser.get().isActive() || realtimeService == null) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(realtimeService.subscribe(currentUser.get().getId()));
     }
 }

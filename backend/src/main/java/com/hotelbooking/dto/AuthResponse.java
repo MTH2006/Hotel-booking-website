@@ -5,6 +5,15 @@ public class AuthResponse {
     private String token;
     private UserDto user;
     private String message;
+    private Boolean verificationRequired;
+    private String verificationToken;
+    private String maskedEmail;
+    private Integer expiresInSeconds;
+    private Integer resendCooldownSeconds;
+    private Boolean emailVerified;
+    private Integer remainingAttempts;
+    private Long retryAfterSeconds;
+    private String code;
 
     public AuthResponse() {}
 
@@ -30,6 +39,33 @@ public class AuthResponse {
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+
+    public Boolean getVerificationRequired() { return verificationRequired; }
+    public void setVerificationRequired(Boolean verificationRequired) { this.verificationRequired = verificationRequired; }
+
+    public String getVerificationToken() { return verificationToken; }
+    public void setVerificationToken(String verificationToken) { this.verificationToken = verificationToken; }
+
+    public String getMaskedEmail() { return maskedEmail; }
+    public void setMaskedEmail(String maskedEmail) { this.maskedEmail = maskedEmail; }
+
+    public Integer getExpiresInSeconds() { return expiresInSeconds; }
+    public void setExpiresInSeconds(Integer expiresInSeconds) { this.expiresInSeconds = expiresInSeconds; }
+
+    public Integer getResendCooldownSeconds() { return resendCooldownSeconds; }
+    public void setResendCooldownSeconds(Integer resendCooldownSeconds) { this.resendCooldownSeconds = resendCooldownSeconds; }
+
+    public Boolean getEmailVerified() { return emailVerified; }
+    public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
+
+    public Integer getRemainingAttempts() { return remainingAttempts; }
+    public void setRemainingAttempts(Integer remainingAttempts) { this.remainingAttempts = remainingAttempts; }
+
+    public Long getRetryAfterSeconds() { return retryAfterSeconds; }
+    public void setRetryAfterSeconds(Long retryAfterSeconds) { this.retryAfterSeconds = retryAfterSeconds; }
+
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
 
     public static class UserDto {
         private String id;
