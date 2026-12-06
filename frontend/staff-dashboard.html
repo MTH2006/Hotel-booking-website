@@ -1283,15 +1283,10 @@
           <td>${s.responseMessage ? `<span>${escapeHtml(s.responseMessage)}</span>` : '<small>Chưa phản hồi</small>'}</td>
           <td><span class="status-pill ${s.status === 'RESOLVED' ? 'pill-resolved' : (s.status === 'IN_PROGRESS' ? 'pill-in-progress' : 'pill-pending')}">${escapeHtml(s.status)}</span></td>
           <td>
-<<<<<<< Updated upstream
-            ${s.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="acceptSupportReq(${s.id})">Tiếp nhận</button>` : ''}
-            ${s.status !== 'RESOLVED' ? `<button class="btn-sm-action btn-checkin" onclick="resolveSupportReq(${s.id})">Hoàn tất</button>` : ''}
-=======
             <div class="action-stack">
               ${s.status === 'PENDING' ? `<button type="button" class="btn-sm-action btn-confirm" onclick="acceptSupportReq(${s.id})">Tiếp nhận</button>` : ''}
-              ${s.status !== 'RESOLVED' ? `<button type="button" class="btn-sm-action btn-navy-sm" onclick="openSupportResolveModal(${s.id})">Phản hồi &amp; Xong</button>` : ''}
+              ${s.status === 'IN_PROGRESS' ? `<button type="button" class="btn-sm-action btn-navy-sm" onclick="openSupportResolveModal(${s.id})">Phản hồi &amp; Xong</button>` : ''}
             </div>
->>>>>>> Stashed changes
           </td>
         </tr>
       `).join('');
@@ -1310,18 +1305,27 @@
       const id = document.getElementById('supportResolveId').value;
       const responseMessage = document.getElementById('supportResolveMessage').value.trim();
       if (!responseMessage || responseMessage.length > 5000) {
-        showStaffToast('Nội dung phản hồi cần từ 1 đến 5000 ký tự.');
+        showStaffToast('Nội dung phản hồi phải có từ 1 đến 5000 ký tự.');
         return;
       }
-      const res = await fetch(`${API_BASE}/support/requests/${id}/resolve`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ responseMessage })
-      });
-      const d = await res.json().catch(() => ({}));
-      closeStaffModal('supportResolveModal');
-      showStaffToast(d.message || 'Đã giải quyết yêu cầu hỗ trợ.');
-      await loadAllStaffData();
+      try {
+        const res = await fetch(`${API_BASE}/support/requests/${id}/resolve`, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ responseMessage })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showStaffToast(d.message || 'Không thể giải quyết yêu cầu.');
+          await loadAllStaffData();
+          return;
+        }
+        closeStaffModal('supportResolveModal');
+        showStaffToast(d.message || 'Đã hoàn tất yêu cầu hỗ trợ.');
+        await loadAllStaffData();
+      } catch {
+        showStaffToast('Lỗi kết nối đến máy chủ.');
+      }
     }
 
     async function staffConfirmBooking(bookingId) {
@@ -1374,40 +1378,26 @@
     }
 
     async function acceptSupportReq(id) {
-<<<<<<< Updated upstream
-      const res = await fetch(`${API_BASE}/support/requests/${id}/accept`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}` }
-      });
-      const d = await res.json().catch(() => ({}));
-      alert(d.message || 'Đã tiếp nhận yêu cầu.');
-      loadAllStaffData();
-    }
-
-    async function resolveSupportReq(id) {
-      const responseMessage = prompt('Nhập nội dung phản hồi cho khách hàng:', 'Yêu cầu của quý khách đã được bộ phận CSKH xử lý.');
-      if (!responseMessage) return;
-      const res = await fetch(`${API_BASE}/support/requests/${id}/resolve`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ responseMessage })
-      });
-      const d = await res.json().catch(() => ({}));
-      alert(d.message || 'Đã đóng yêu cầu hỗ trợ.');
-      loadAllStaffData();
-=======
       try {
         const res = await fetch(`${API_BASE}/support/requests/${id}/accept`, {
           method: 'PUT',
           headers: { 'Authorization': `Bearer ${getAuthToken()}` }
         });
         const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showStaffToast(d.message || 'Không thể tiếp nhận yêu cầu.');
+          await loadAllStaffData();
+          return;
+        }
         showStaffToast(d.message || 'Đã tiếp nhận yêu cầu.');
         await loadAllStaffData();
       } catch {
         showStaffToast('Lỗi kết nối đến máy chủ.');
       }
->>>>>>> Stashed changes
+    }
+
+    function resolveSupportReq(id) {
+      openSupportResolveModal(id);
     }
 
     function renderHandoffTable() {

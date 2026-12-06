@@ -7,12 +7,8 @@ import com.hotelbooking.repository.*;
 import com.hotelbooking.security.AuthTokenService;
 import com.hotelbooking.security.PasswordService;
 import com.hotelbooking.service.BookingService;
-<<<<<<< Updated upstream
-=======
 import com.hotelbooking.service.EmailVerificationService;
 import com.hotelbooking.service.PaymentService;
-import java.time.LocalDateTime;
->>>>>>> Stashed changes
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +39,8 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private BookingService bookingService;
+    @Autowired private PaymentService paymentService;
+    @Autowired private PaymentRepository paymentRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private HotelRepository hotelRepository;
     @Autowired private RoomRepository roomRepository;
@@ -369,5 +367,110 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
                         .header("Authorization", tokenAdmin))
                 .andExpect(status().isNoContent());
         createdHotelIds.remove(crudHotelId);
+    }
+
+    // FR-92: Hai yeu cau cung Key chi tao mot giao dich
+    @Test
+    void shouldPreventConcurrentDuplicatePayments() throws Exception {
+        verifyConcurrentPayments(true);
+    }
+
+    // FR-92: Hai Key khac nhau khong duoc thanh toan hai lan
+    @Test
+    void shouldPreventConcurrentPaymentsWithDifferentKeys() throws Exception {
+        verifyConcurrentPayments(false);
+    }
+
+    private void verifyConcurrentPayments(boolean sameKey) throws Exception {
+        String bookingId = "HB-PAY-" + System.nanoTime();
+
+        Booking booking = new Booking(
+                bookingId,
+                hotel.getId(),
+                hotel.getName(),
+                customer.getName(),
+                customer.getPhone(),
+                customer.getEmail(),
+                LocalDate.now().plusDays(10),
+                LocalDate.now().plusDays(12),
+                "Concurrency King",
+                5000000L
+        );
+
+        booking.setUserId(customer.getId());
+        booking.setRoomId(room.getId());
+        booking.setPaymentStatus("UNPAID");
+
+        bookingRepository.save(booking);
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+
+        String key1 = bookingId + "-KEY-1";
+        String key2 = sameKey ? key1 : bookingId + "-KEY-2";
+
+        try {
+            Future<Payment> first = pool.submit(() -> {
+                ready.countDown();
+                start.await();
+                return paymentService.processPayment(bookingId, "VNPAY", 5000000L, "TEST", key1);
+            });
+
+            Future<Payment> second = pool.submit(() -> {
+                ready.countDown();
+                start.await();
+                return paymentService.processPayment(bookingId, "VNPAY", 5000000L, "TEST", key2);
+            });
+
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
+            start.countDown();
+
+            int succeeded = 0;
+            int rejected = 0;
+            List<String> transactionIds = new ArrayList<>();
+
+            for (Future<Payment> future : List.of(first, second)) {
+                try {
+                    Payment result = future.get(15, TimeUnit.SECONDS);
+                    assertEquals("SUCCESS", result.getStatus());
+                    transactionIds.add(result.getTransactionId());
+                    succeeded++;
+                } catch (ExecutionException ex) {
+                    assertInstanceOf(IllegalStateException.class, ex.getCause());
+                    rejected++;
+                }
+            }
+
+            if (sameKey) {
+                assertEquals(2, succeeded);
+                assertEquals(0, rejected);
+                assertEquals(transactionIds.get(0), transactionIds.get(1));
+            } else {
+                assertEquals(1, succeeded);
+                assertEquals(1, rejected);
+            }
+
+            // Chi co mot giao dich trong database
+            List<Payment> payments = paymentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId);
+            assertEquals(1, payments.size());
+
+            // Chi co mot thong bao thanh toan thanh cong
+            long notificationCount = notificationRepository.findByUserIdOrderByCreatedAtDesc(customer.getId())
+                    .stream()
+                    .filter(n -> bookingId.equals(n.getBookingId()))
+                    .filter(n -> "PAYMENT_SUCCESS".equals(n.getType()))
+                    .count();
+            assertEquals(1L, notificationCount);
+
+            // Booking phai o trang thai PAID
+            Booking updated = bookingRepository.findByBookingId(bookingId).orElseThrow();
+            assertEquals("PAID", updated.getPaymentStatus());
+        } finally {
+            start.countDown();
+            pool.shutdownNow();
+            pool.awaitTermination(20, TimeUnit.SECONDS);
+            paymentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId).forEach(paymentRepository::delete);
+        }
     }
 }
