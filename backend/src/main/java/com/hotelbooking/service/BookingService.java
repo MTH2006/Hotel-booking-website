@@ -284,19 +284,14 @@ public class BookingService {
     }
 
     public List<Booking> searchStaffBookings(String keyword, Long hotelId, String status) {
-        return bookingRepository.searchStaffBookings(keyword, hotelId, status);
+        return searchStaffBookings(keyword, hotelId, status, null, null);
+    }
+
+    public List<Booking> searchStaffBookings(String keyword, Long hotelId, String status,
+                                             LocalDate fromDate, LocalDate toDate) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("Ngày bắt đầu không được sau ngày kết thúc.");
+        }
+        return bookingRepository.searchStaffBookings(keyword, hotelId, status, fromDate, toDate);
     }
 }
-private void validateTransition(String currentStatus, String newStatus) {
-        if (currentStatus == null || newStatus == null) return;
-        if (Booking.BookingStatus.COMPLETED.equals(currentStatus) && !Booking.BookingStatus.COMPLETED.equals(newStatus)) {
-            throw new IllegalStateException("Đơn đã hoàn tất (COMPLETED) không thể chuyển sang trạng thái khác.");
-        }
-        if (Booking.BookingStatus.CANCELLED.equals(currentStatus) && !Booking.BookingStatus.CANCELLED.equals(newStatus)) {
-            throw new IllegalStateException("Đơn đã hủy (CANCELLED) không thể khôi phục trực tiếp.");
-        }
-        if (Booking.BookingStatus.CHECKED_IN.equals(currentStatus)
-                && Booking.BookingStatus.PENDING.equals(newStatus)) {
-            throw new IllegalStateException("Đơn đã nhận phòng (CHECKED_IN) không thể quay về PENDING.");
-        }
-    }
