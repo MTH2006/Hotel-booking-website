@@ -214,9 +214,12 @@
               <div class="panel-title">Danh Sách Toàn Bộ Đơn Đặt Phòng</div>
             </div>
             <div class="filter-bar">
-              <input type="text" class="filter-input" id="bookingSearchInput" placeholder="🔍 Tìm theo mã đơn HB-xxx, tên khách, số điện thoại..." oninput="filterBookings()">
+              <input type="text" class="filter-input" id="bookingSearchInput" placeholder="🔍 Mã đơn, tên, SĐT, email, khách sạn..." oninput="filterBookings()">
+              <input type="date" class="filter-input" id="bookingFromDate" aria-label="Từ ngày nhận phòng" onchange="filterBookings()" style="max-width:170px;">
+              <input type="date" class="filter-input" id="bookingToDate" aria-label="Đến ngày nhận phòng" onchange="filterBookings()" style="max-width:170px;">
               <select class="filter-input" style="max-width:200px;" id="bookingStatusSelect" onchange="filterBookings()">
                 <option value="">Tất cả trạng thái</option>
+                <option value="PENDING">PENDING (Chờ xác nhận)</option>
                 <option value="CONFIRMED">CONFIRMED (Đã xác nhận)</option>
                 <option value="CHECKED_IN">CHECKED_IN (Đã nhận phòng)</option>
                 <option value="COMPLETED">COMPLETED (Hoàn thành)</option>
@@ -622,7 +625,8 @@
           <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
           <td><span class="room-status-badge status-${b.status === 'CONFIRMED' ? 'available' : (b.status === 'CHECKED_IN' ? 'occupied' : 'cleaning')}">${b.status}</span></td>
           <td>
-            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button>` : ''}
+            ${b.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="confirmStaffBooking('${b.bookingId}')">Xác nhận</button> <button class="btn-sm-action btn-cancel" onclick="rejectStaffBooking('${b.bookingId}')">Từ chối</button>` : ''}
+            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button> <button class="btn-sm-action btn-cancel" onclick="cancelStaffBooking('${b.bookingId}')">Xử lý hủy</button>` : ''}
             ${b.status === 'CHECKED_IN' ? `<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${b.bookingId}')">Check-out</button>` : ''}
           </td>
         </tr>
@@ -645,7 +649,8 @@
           <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
           <td><span class="room-status-badge">${b.status}</span></td>
           <td>
-            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button>` : ''}
+            ${b.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="confirmStaffBooking('${b.bookingId}')">Xác nhận</button> <button class="btn-sm-action btn-cancel" onclick="rejectStaffBooking('${b.bookingId}')">Từ chối</button>` : ''}
+            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button> <button class="btn-sm-action btn-cancel" onclick="cancelStaffBooking('${b.bookingId}')">Xử lý hủy</button>` : ''}
             ${b.status === 'CHECKED_IN' ? `<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${b.bookingId}')">Check-out</button>` : ''}
           </td>
         </tr>
@@ -748,6 +753,37 @@
       `).join('');
     }
 
+    async function staffBookingAction(bookingId, action, body = {}) {
+      const token = getAuthToken();
+      try {
+        const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/${action}`, {
+          method: action === 'cancel' ? 'POST' : 'PATCH',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: Object.keys(body).length ? JSON.stringify(body) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không thể cập nhật đơn đặt phòng.');
+        alert(data.message || 'Đã cập nhật đơn đặt phòng.');
+        await loadAllStaffData();
+      } catch (e) {
+        alert('Lỗi: ' + e.message);
+      }
+    }
+
+    function confirmStaffBooking(id) {
+      if (confirm(`Xác nhận đơn ${id}?`)) staffBookingAction(id, 'confirm');
+    }
+
+    function rejectStaffBooking(id) {
+      const reason = prompt(`Nhập lý do từ chối đơn ${id}:`);
+      if (reason && reason.trim()) staffBookingAction(id, 'reject', { reason: reason.trim() });
+    }
+
+    function cancelStaffBooking(id) {
+      const reason = prompt(`Nhập lý do xử lý hủy đơn ${id}:`);
+      if (reason && reason.trim()) staffBookingAction(id, 'cancel', { reason: reason.trim() });
+    }
+
     async function quickCheckIn(bookingId) {
       if (!confirm(`Xác nhận làm thủ tục Check-in cho đơn ${bookingId}?`)) return;
       const token = getAuthToken();
@@ -830,7 +866,7 @@
             <div><strong>Trạng thái hiện tại:</strong> <span class="room-status-badge">${match.status}</span></div>
           </div>
           <div style="margin-top:16px;">
-            <button class="btn-sm-action btn-checkin" style="padding:9px 20px; font-size:14px;" onclick="quickCheckIn('${match.bookingId}')">✓ Tiến hành Check-in ngay</button>
+            ${match.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" style="padding:9px 20px; font-size:14px;" onclick="quickCheckIn('${match.bookingId}')">✓ Tiến hành Check-in ngay</button>` : '<span>Đơn chưa ở trạng thái được phép check-in.</span>'}
           </div>
         </div>
       `;
@@ -839,11 +875,17 @@
     function filterBookings() {
       const kw = document.getElementById('bookingSearchInput').value.trim().toLowerCase();
       const st = document.getElementById('bookingStatusSelect').value;
+      const from = document.getElementById('bookingFromDate').value;
+      const to = document.getElementById('bookingToDate').value;
 
       const filtered = allBookings.filter(b => {
-        const matchKw = !kw || b.bookingId.toLowerCase().includes(kw) || b.guestName.toLowerCase().includes(kw) || (b.guestPhone && b.guestPhone.includes(kw));
+        const haystack = [b.bookingId, b.guestName, b.guestPhone, b.guestEmail, b.hotelName]
+          .filter(Boolean).join(' ').toLowerCase();
+        const matchKw = !kw || haystack.includes(kw);
         const matchSt = !st || b.status === st;
-        return matchKw && matchSt;
+        const matchFrom = !from || (b.checkIn && b.checkIn >= from);
+        const matchTo = !to || (b.checkIn && b.checkIn <= to);
+        return matchKw && matchSt && matchFrom && matchTo;
       });
       renderFullBookings(filtered);
     }
