@@ -250,3 +250,132 @@ VALUES
     ('ai.default_model', 'Dense-128d-HESTORA', 'Mô hình nhúng vector ngữ nghĩa tiếng Việt')
 ON CONFLICT (config_key) DO NOTHING;
 
+-- ==================================================
+-- 11. BATCH 1 SECURITY, DATA INTEGRITY & SCHEMA SYNC
+-- ==================================================
+
+-- 11.1 FR-95: Dong bo trang thai IN_PROGRESS cho support_requests
+ALTER TABLE support_requests DROP CONSTRAINT IF EXISTS support_requests_status_check;
+ALTER TABLE support_requests ADD CONSTRAINT support_requests_status_check
+    CHECK (status IN ('PENDING', 'ACCEPTED', 'IN_PROGRESS', 'RESOLVED'));
+
+-- 11.2 FR-20 & FR-24 & FR-TECH-10: Bo sung so luong phong, dich vu cong them & idempotency cho bookings
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS room_count INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS addons_fee BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS addons_json TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_idempotency_key ON bookings(idempotency_key) WHERE idempotency_key IS NOT NULL;
+
+-- 11.3 FR-TECH-10: Idempotency cho payments
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(100);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payments_idempotency_key ON payments(idempotency_key) WHERE idempotency_key IS NOT NULL;
+
+-- 11.4 FR-4 & FR-5: Bang Password Reset Tokens
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(128) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_reset_tokens_user ON password_reset_tokens(user_id, used, expires_at);
+
+-- 11.5 FR-91, FR-92, FR-93: Bang Customer Notifications
+CREATE TABLE IF NOT EXISTS customer_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    booking_id VARCHAR(64) NOT NULL,
+    user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    recipient_email VARCHAR(255),
+    type VARCHAR(50) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON customer_notifications(user_id, created_at DESC);
+
+-- 11.6 FR-96: Bang FAQs
+CREATE TABLE IF NOT EXISTS faqs (
+    id BIGSERIAL PRIMARY KEY,
+    question VARCHAR(500) NOT NULL,
+    answer TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_faqs_created ON faqs(created_at DESC);
+
+-- 11.7 FR-TECH-04: Index bo sung cho filter & status
+CREATE INDEX IF NOT EXISTS idx_hotels_active ON hotels(active);
+CREATE INDEX IF NOT EXISTS idx_rooms_active_status ON rooms(hotel_id, is_active, status);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
+
+-- 11.8 Email OTP Verification (giữ nguyên tài khoản cũ là đã xác thực)
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE IF NOT EXISTS email_verification_otps (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    otp_hash VARCHAR(128) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 5,
+    used BOOLEAN NOT NULL DEFAULT FALSE,
+    verified_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_email_otp_user_active ON email_verification_otps(user_id, used, created_at DESC);
+
+-- 11.9 Luxury Hotel Reviews enhancements (title, 5 sub-criteria ratings, experience images)
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS title VARCHAR(180);
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS cleanliness_rating INTEGER;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS facilities_rating INTEGER;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS location_rating INTEGER;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS service_rating INTEGER;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_rating INTEGER;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS images_json TEXT;
+CREATE INDEX IF NOT EXISTS idx_reviews_hotel_status_created ON reviews(hotel_id, status, created_at DESC);
+
+-- 11.10 Two-Way Review & Notification System + Staff Workspace Persistence
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_reply TEXT;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_replier_id BIGINT;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_replier_name VARCHAR(150);
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_replied_at TIMESTAMP;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_reply_updated_at TIMESTAMP;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS staff_read BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE customer_notifications ADD COLUMN IF NOT EXISTS review_id BIGINT;
+ALTER TABLE customer_notifications ADD COLUMN IF NOT EXISTS hotel_name VARCHAR(200);
+ALTER TABLE customer_notifications ADD COLUMN IF NOT EXISTS target_url VARCHAR(500);
+
+CREATE TABLE IF NOT EXISTS staff_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    staff_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    review_id BIGINT NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    hotel_id BIGINT,
+    hotel_name VARCHAR(200),
+    type VARCHAR(50) NOT NULL DEFAULT 'NEW_REVIEW',
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_staff_notif_user_review_type UNIQUE (staff_user_id, review_id, type)
+);
+CREATE INDEX IF NOT EXISTS idx_staff_notif_user_read_created ON staff_notifications(staff_user_id, is_read, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS staff_shift_notes (
+    id BIGSERIAL PRIMARY KEY,
+    author_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    author_name VARCHAR(150) NOT NULL,
+    shift_name VARCHAR(60) NOT NULL DEFAULT 'Ca làm việc',
+    priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    content TEXT NOT NULL,
+    handed_over BOOLEAN NOT NULL DEFAULT FALSE,
+    acknowledged_by_name VARCHAR(150),
+    acknowledged_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_staff_shift_notes_created ON staff_shift_notes(created_at DESC);
+

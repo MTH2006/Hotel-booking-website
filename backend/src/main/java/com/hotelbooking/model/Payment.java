@@ -17,6 +17,9 @@ public class Payment {
     @Column(name = "booking_id", nullable = false, length = 50)
     private String bookingId; // Mã đơn đặt phòng [FR-39]
 
+    @Column(name = "idempotency_key", unique = true, length = 100)
+    private String idempotencyKey; // Chống thanh toán trùng [FR-TECH-10]
+
     @Column(nullable = false)
     private Long amount; // Số tiền thanh toán [FR-39]
 
@@ -61,6 +64,9 @@ public class Payment {
 
     public String getBookingId() { return bookingId; }
     public void setBookingId(String bookingId) { this.bookingId = bookingId; }
+
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 
     public Long getAmount() { return amount; }
     public void setAmount(Long amount) { this.amount = amount; }

@@ -1,26 +1,300 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Đánh giá khách sạn | Hestora</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/ai-chatbot.css">
-  <style>
-    body{background:#f7f5f1;color:#24211d}.reviews-page{max-width:1000px;margin:110px auto 70px;padding:24px}.reviews-page h1{font-size:2.2rem}.review-toolbar,.review-form,.review-card{background:#fff;border:1px solid #e8e1d8;border-radius:16px;padding:22px;margin:18px 0}.review-toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.review-toolbar select,.review-form select,.review-form textarea,.review-form input{padding:12px;border:1px solid #d8d0c6;border-radius:8px;font:inherit}.review-form{display:grid;gap:14px}.review-form textarea{min-height:110px}.review-list{display:grid;gap:12px}.review-card{margin:0}.review-card header{display:flex;justify-content:space-between;gap:12px}.stars{color:#bf8a35}.muted{color:#777}.review-actions{display:flex;gap:8px;margin-top:12px}.review-actions button,.review-submit{padding:9px 14px;border:0;border-radius:8px;cursor:pointer;background:#27231f;color:white}.review-actions .danger{background:#9c3832}.review-card p{white-space:pre-wrap}.notice{padding:12px;border-radius:8px;background:#f1e9dc}.hidden{display:none!important}
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đánh giá khách sạn - HESTORA Luxury Hotel &amp; Resort</title>
+  <link rel="stylesheet" href="css/reviews.css">
 </head>
 <body>
-  <main class="reviews-page">
-    <a href="index.html">← Về trang chủ</a>
-    <h1>Đánh giá khách sạn</h1><p class="muted">Chia sẻ trải nghiệm sau khi đơn lưu trú được xác nhận hoàn tất.</p>
-    <div class="review-toolbar"><label for="hotelSelect">Khách sạn</label><select id="hotelSelect"><option value="">Đang tải khách sạn…</option></select><button id="adminRefresh" class="hidden">Tải đánh giá chờ duyệt</button></div>
-    <section id="writeSection" class="review-form hidden"><h2>Viết đánh giá</h2><label>Đơn lưu trú đã hoàn tất<select id="bookingSelect" required></select></label><label>Điểm đánh giá<select id="rating"><option value="5">5 sao - Tuyệt vời</option><option value="4">4 sao - Tốt</option><option value="3">3 sao - Bình thường</option><option value="2">2 sao - Chưa tốt</option><option value="1">1 sao - Tệ</option></select></label><label>Nhận xét<textarea id="comment" minlength="5" maxlength="3000" placeholder="Chia sẻ trải nghiệm của bạn (5–3000 ký tự)" required></textarea></label><button id="submitReview" class="review-submit">Gửi đánh giá</button><p id="formMessage" class="muted"></p></section>
-    <h2 id="listTitle">Đánh giá đã công khai</h2><section id="reviewList" class="review-list"></section>
+  <header class="luxury-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="index.html" class="back-home-link">
+          <span aria-hidden="true">&#8592;</span>
+          <span>Về trang chủ</span>
+        </a>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <a href="index.html" class="brand-lockup" aria-label="HESTORA Luxury Hotel Booking">
+          <span class="brand-monogram">H</span>
+          <span class="brand-name">HESTORA</span>
+        </a>
+      </div>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu điều hướng">&#9776;</button>
+
+      <nav class="topbar-nav" id="topbarNav" aria-label="Điều hướng đánh giá">
+        <a href="#thong-ke" class="active">Thống kê</a>
+        <a href="#viet-danh-gia">Viết đánh giá</a>
+        <a href="#danh-gia-khach-hang">Đánh giá khách hàng</a>
+        <a href="#danh-gia-cua-toi">Đánh giá của tôi</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="reviews-hero">
+    <div class="hero-inner">
+      <span class="hero-eyebrow">HESTORA LUXURY HOSPITALITY</span>
+      <h1 class="hero-title">Đánh giá khách sạn</h1>
+      <p class="hero-subtitle">
+        Chia sẻ trải nghiệm lưu trú đáng nhớ của Quý khách sau khi đơn đặt phòng hoàn tất và khám phá nhận xét chân thực từ cộng đồng HESTORA.
+      </p>
+    </div>
+  </section>
+
+  <main class="reviews-main">
+    <!-- 1. Review Statistics -->
+    <section id="thong-ke" aria-labelledby="heading-stats">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title" id="heading-stats">Tổng quan đánh giá</h2>
+          <p class="section-subtitle">Tổng hợp từ các lượt lưu trú đã xác thực hoàn tất</p>
+        </div>
+        <div class="inline-filter-group">
+          <label for="statsHotelFilter" class="filter-caption">Khách sạn:</label>
+          <select id="statsHotelFilter" class="luxury-select">
+            <option value="">Tất cả khách sạn HESTORA</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats-bento">
+        <article class="score-summary-card">
+          <div class="score-card-top">
+            <span class="score-card-kicker">Điểm trung bình</span>
+            <span class="rating-label-pill" id="summaryLabel">Chưa có đánh giá</span>
+          </div>
+          <div class="score-hero-number">
+            <span class="score-big" id="summaryScore">0.0</span>
+            <span class="score-out-of">/ 5</span>
+          </div>
+          <div class="score-card-bottom">
+            <div class="stars-row" id="summaryStars" aria-label="Xếp hạng sao trung bình"></div>
+            <div class="verified-count-text" id="summaryCount">0 lượt đánh giá đã xác thực</div>
+          </div>
+        </article>
+
+        <article class="stat-panel-card">
+          <h3 class="stat-panel-title">Phân bố điểm sao</h3>
+          <div class="distribution-list" id="distributionList"></div>
+        </article>
+
+        <article class="stat-panel-card">
+          <h3 class="stat-panel-title">Đánh giá theo tiêu chí</h3>
+          <div class="criteria-stats-list" id="criteriaStatsList"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. Write Review Form -->
+    <section id="viet-danh-gia" aria-labelledby="heading-write-review">
+      <div class="write-review-card">
+        <div class="write-review-header">
+          <div>
+            <h2 class="section-title" id="heading-write-review">Viết đánh giá</h2>
+            <p class="section-subtitle">Chỉ áp dụng cho đơn lưu trú đã xác nhận hoàn tất. Mỗi đơn đặt phòng chỉ được gửi một đánh giá.</p>
+          </div>
+          <span class="rating-label-pill" id="editingBadge" style="display:none;background:var(--gold-100);color:#856114;border-color:#ead8ad;">
+            Đang chỉnh sửa đánh giá
+          </span>
+        </div>
+
+        <div id="authGuidanceBanner" class="auth-guidance-banner" style="display:none;"></div>
+
+        <form id="reviewForm" novalidate>
+          <input type="hidden" id="editingReviewId">
+          <input type="hidden" id="rating" value="5">
+
+          <div class="form-grid-two">
+            <div class="field-group">
+              <label for="reviewHotelSelect" class="field-label">Khách sạn</label>
+              <select id="reviewHotelSelect" class="luxury-select luxury-select-rect">
+                <option value="">Tất cả khách sạn đủ điều kiện</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="bookingId" class="field-label">Đơn lưu trú đã hoàn tất</label>
+              <select id="bookingId" class="luxury-select luxury-select-rect" required>
+                <option value="">Đang tải đơn đặt phòng...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rating-input-box">
+            <div class="overall-star-picker">
+              <span class="field-label">Đánh giá tổng thể</span>
+              <div class="interactive-stars" id="starPicker" role="radiogroup" aria-label="Chọn số sao tổng thể">
+                <button type="button" class="star-btn active" data-star="1" aria-label="1 sao">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="2" aria-label="2 sao">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="3" aria-label="3 sao">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="4" aria-label="4 sao">&#9733;</button>
+                <button type="button" class="star-btn active" data-star="5" aria-label="5 sao">&#9733;</button>
+              </div>
+              <span class="rating-caption" id="overallRatingCaption">5 sao — Tuyệt vời</span>
+            </div>
+
+            <div class="subcriteria-grid">
+              <div class="subcriterion-row">
+                <label for="cleanlinessRating" class="subcriterion-name">Sạch sẽ</label>
+                <select id="cleanlinessRating" class="subcriterion-select">
+                  <option value="5" selected>5 / 5</option>
+                  <option value="4">4 / 5</option>
+                  <option value="3">3 / 5</option>
+                  <option value="2">2 / 5</option>
+                  <option value="1">1 / 5</option>
+                </select>
+              </div>
+              <div class="subcriterion-row">
+                <label for="facilitiesRating" class="subcriterion-name">Tiện nghi</label>
+                <select id="facilitiesRating" class="subcriterion-select">
+                  <option value="5" selected>5 / 5</option>
+                  <option value="4">4 / 5</option>
+                  <option value="3">3 / 5</option>
+                  <option value="2">2 / 5</option>
+                  <option value="1">1 / 5</option>
+                </select>
+              </div>
+              <div class="subcriterion-row">
+                <label for="locationRating" class="subcriterion-name">Vị trí</label>
+                <select id="locationRating" class="subcriterion-select">
+                  <option value="5" selected>5 / 5</option>
+                  <option value="4">4 / 5</option>
+                  <option value="3">3 / 5</option>
+                  <option value="2">2 / 5</option>
+                  <option value="1">1 / 5</option>
+                </select>
+              </div>
+              <div class="subcriterion-row">
+                <label for="serviceRating" class="subcriterion-name">Dịch vụ</label>
+                <select id="serviceRating" class="subcriterion-select">
+                  <option value="5" selected>5 / 5</option>
+                  <option value="4">4 / 5</option>
+                  <option value="3">3 / 5</option>
+                  <option value="2">2 / 5</option>
+                  <option value="1">1 / 5</option>
+                </select>
+              </div>
+              <div class="subcriterion-row">
+                <label for="staffRating" class="subcriterion-name">Nhân viên</label>
+                <select id="staffRating" class="subcriterion-select">
+                  <option value="5" selected>5 / 5</option>
+                  <option value="4">4 / 5</option>
+                  <option value="3">3 / 5</option>
+                  <option value="2">2 / 5</option>
+                  <option value="1">1 / 5</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="reviewTitle" class="field-label">Tiêu đề đánh giá</label>
+            <input type="text" id="reviewTitle" class="luxury-input" maxlength="180"
+                   placeholder="Ví dụ: Kỳ nghỉ dưỡng đẳng cấp và yên tĩnh bên bờ biển">
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="comment" class="field-label">Nội dung nhận xét</label>
+              <span class="char-counter" id="commentCounter">0 / 3000 ký tự</span>
+            </div>
+            <textarea id="comment" class="luxury-textarea" rows="4" minlength="5" maxlength="3000" required
+                      placeholder="Chia sẻ trải nghiệm của bạn về phòng nghỉ, ẩm thực, hồ bơi và sự tận tâm của nhân viên (5–3000 ký tự)..."></textarea>
+          </div>
+
+          <div class="form-actions-bar">
+            <div class="upload-zone">
+              <input type="file" id="reviewPhotosInput" accept="image/*" multiple hidden>
+              <button type="button" class="upload-trigger-btn" id="btnUploadPhotos">
+                <span aria-hidden="true">&#128247;</span>
+                <span>Tải ảnh trải nghiệm (tối đa 4 ảnh)</span>
+              </button>
+              <div class="upload-preview-list" id="photoPreviewList"></div>
+            </div>
+
+            <div class="submit-buttons-group">
+              <button type="button" class="btn-outline-warm" id="btnCancelEdit" style="display:none;">Hủy chỉnh sửa</button>
+              <button type="submit" class="btn-primary-navy" id="btnSubmitReview">
+                <span aria-hidden="true">&#10148;</span>
+                <span id="submitBtnText">Gửi đánh giá</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="reviewFeedback" class="feedback-banner" style="display:none;" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. Customer Review List -->
+    <section id="danh-gia-khach-hang" aria-labelledby="heading-customer-reviews">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title" id="heading-customer-reviews">Đánh giá từ khách hàng</h2>
+          <p class="section-subtitle">Hiển thị toàn bộ nhận xét đã được kiểm duyệt từ khách hàng HESTORA</p>
+        </div>
+        <div class="inline-filter-group">
+          <select id="filterStarSelect" class="luxury-select" aria-label="Lọc theo số sao">
+            <option value="">Tất cả số sao</option>
+            <option value="5">5 sao</option>
+            <option value="4">4 sao</option>
+            <option value="3">3 sao</option>
+            <option value="2">2 sao</option>
+            <option value="1">1 sao</option>
+          </select>
+          <select id="sortReviewSelect" class="luxury-select" aria-label="Sắp xếp đánh giá">
+            <option value="newest">Mới nhất</option>
+            <option value="highest">Điểm cao nhất</option>
+            <option value="lowest">Điểm thấp nhất</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="publicReviews" class="reviews-feed"></div>
+
+      <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
+        <button type="button" class="load-more-btn" id="btnLoadMoreReviews">Tải thêm đánh giá</button>
+      </div>
+    </section>
+
+    <!-- 4. My Reviews -->
+    <section id="danh-gia-cua-toi" aria-labelledby="heading-my-reviews">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title" id="heading-my-reviews">Đánh giá của tôi</h2>
+          <p class="section-subtitle">Quản lý các đánh giá bạn đã gửi và theo dõi trạng thái kiểm duyệt</p>
+        </div>
+      </div>
+      <div id="myReviews" class="my-reviews-list"></div>
+    </section>
+
+    <!-- Admin Moderation Section (revealed automatically for ADMIN) -->
+    <section id="adminModerationSection" style="display:none;" aria-labelledby="heading-admin-mod">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title" id="heading-admin-mod">Kiểm duyệt đánh giá chờ duyệt</h2>
+          <p class="section-subtitle">Phê duyệt hoặc từ chối đánh giá khách hàng trước khi hiển thị công khai</p>
+        </div>
+      </div>
+      <div id="pendingReviews" class="my-reviews-list"></div>
+    </section>
   </main>
+
+  <footer class="luxury-footer">
+    <p class="footer-title">HESTORA LUXURY HOTEL &amp; RESORT</p>
+    <p class="footer-sub">Hệ thống đánh giá khách hàng xác thực &middot; concierge@hestora.com</p>
+  </footer>
+
+  <div class="lightbox-backdrop" id="photoLightbox" style="display:none;" role="dialog" aria-modal="true" aria-label="Xem ảnh đánh giá">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Đóng ảnh">&times;</button>
+      <img id="lightboxImg" src="" alt="Ảnh trải nghiệm khách hàng">
+    </div>
+  </div>
+
+  <div class="realtime-toast" id="realtimeToast" style="display:none;" role="status"></div>
+
   <script src="js/reviews.js"></script>
-  <!-- React & AI Chatbot Widget -->
-  <div id="hestora-ai-chatbot-root"></div>
-  <script src="js/vendor/react-lite.js"></script>
   <script src="js/ai-chatbot.js"></script>
 </body>
 </html>

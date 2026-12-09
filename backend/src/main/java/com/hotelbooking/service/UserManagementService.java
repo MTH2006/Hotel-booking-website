@@ -88,19 +88,19 @@ public class UserManagementService {
 
             user.setName(name);
         }
-
-        // Cap nhat so dien thoai neu duoc cung cap
+            
+        // FR-81: Kiem tra va cap nhat so dien thoai
         if (request.getPhone() != null) {
-
             String phone = request.getPhone().trim();
-
+            String digits = phone.replaceAll("[^0-9]", "");
             if (phone.isEmpty()
                     || phone.length() > 20
-                    || !phone.matches("\\+?[0-9 -]{7,20}")) {
+                    || !phone.matches("\\+?[0-9 -]{7,20}")
+                    || digits.length() < 7) {
+
                 throw new IllegalArgumentException(
                         "So dien thoai khong hop le");
             }
-
             user.setPhone(phone);
         }
 
@@ -161,8 +161,10 @@ public class UserManagementService {
                 .trim()
                 .toUpperCase(Locale.ROOT);
 
-        // Chi cho phep cac vai tro hop le
+        // FR-83: Chi cho phep cac vai tro hop le (bao gom STAFF va CUSTOMER)
         if (!newRole.equals("USER")
+                && !newRole.equals("CUSTOMER")
+                && !newRole.equals("STAFF")
                 && !newRole.equals("MANAGER")
                 && !newRole.equals("ADMIN")) {
 

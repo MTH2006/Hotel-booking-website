@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HESTORA - Đặt phòng khách sạn sang trọng | Your Stay, Your Story</title>
-  <meta name="description" content="Khám phá hàng nghìn khách sạn trên toàn quốc với giá tốt nhất cùng HESTORA - Your Stay, Your Story.">
+  <meta name="description"
+    content="Khám phá hàng nghìn khách sạn trên toàn quốc với giá tốt nhất cùng HESTORA - Your Stay, Your Story.">
 
   <!-- Favicon -->
   <link rel="icon" type="image/jpeg" href="assets/images/hestora_logo.jpg">
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261115-social-brand-colors-v8">
   <link rel="stylesheet" href="css/ai-chatbot.css">
   <link rel="stylesheet" href="css/promotions.css">
 </head>
+
 <body>
 
   <!-- ==========================================================================
@@ -37,6 +40,7 @@
         <a href="javascript:void(0)" class="nav-link" id="navPromotions">Ưu đãi</a>
         <a href="reviews.html" class="nav-link">Đánh giá</a>
         <a href="javascript:void(0)" class="nav-link" id="navMyBookings">Đơn của tôi</a>
+        <a href="javascript:void(0)" class="nav-link" id="navLookupBooking">Tra cứu đơn</a>
         <a href="javascript:void(0)" class="nav-link" id="navSupport">Hỗ trợ 24/7</a>
         <a href="/admin/dashboard" class="nav-link" id="navAdmin" style="display: none;">Quản trị</a>
         <a href="/staff/dashboard" class="nav-link" id="navStaff" style="display: none;">Bàn làm việc Lễ tân</a>
@@ -46,10 +50,23 @@
       <div class="header-actions">
         <!-- Quick Search Icon Button -->
         <button class="icon-btn" id="btnNavSearch" aria-label="Tìm kiếm nhanh" title="Tìm kiếm">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
+        </button>
+
+        <!-- Notifications Bell [FR-91..93] -->
+        <button class="icon-btn" id="btnNavNotifications" aria-label="Thông báo" title="Thông báo của tôi"
+          style="display:none; position:relative;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="notifUnreadBadge"
+            style="display:none; position:absolute; top:-4px; right:-4px; background:#dc2626; color:#fff; font-size:10px; font-weight:700; min-width:16px; height:16px; line-height:16px; text-align:center; border-radius:999px; padding:0 4px;">0</span>
         </button>
 
         <!-- Auth Buttons -->
@@ -58,7 +75,8 @@
 
         <!-- Mobile Hamburger Toggle -->
         <button class="mobile-toggle" id="mobileToggle" aria-label="Menu" title="Menu">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -71,7 +89,8 @@
   <!-- ==========================================================================
        HERO SECTION WITH LUXURY RESORT & FLOATING SEARCH BAR
        ========================================================================== -->
-  <section class="hero-section" id="heroSection" style="background-image: url('assets/images/hotel_sunrise_resort.jpg');">
+  <section class="hero-section" id="heroSection"
+    style="background-image: url('assets/images/hotel_sunrise_resort.jpg');">
     <div class="hero-backdrop"></div>
     <div class="container hero-container">
 
@@ -83,7 +102,8 @@
           bắt đầu từ đây.
         </h1>
         <p class="hero-desc">
-          Tận hưởng không gian lưu trú thanh lịch, ẩm thực tinh hoa và tiện nghi 5 sao tại các khách sạn &amp; resort hàng đầu Việt Nam.
+          Tận hưởng không gian lưu trú thanh lịch, ẩm thực tinh hoa và tiện nghi 5 sao tại các khách sạn &amp; resort
+          hàng đầu Việt Nam.
         </p>
       </div>
 
@@ -101,7 +121,8 @@
             </span>
             <div class="field-content">
               <span class="field-label">Điểm đến</span>
-              <input type="text" id="locationInput" class="field-input" placeholder="Tìm thành phố hoặc khách sạn..." autocomplete="off">
+              <input type="text" id="locationInput" class="field-input" placeholder="Tìm thành phố hoặc khách sạn..."
+                autocomplete="off">
             </div>
 
             <!-- Location Autocomplete Popover -->
@@ -121,12 +142,14 @@
                 <line x1="3" y1="10" x2="21" y2="10"></line>
               </svg>
             </span>
-            <div class="field-content" onclick="document.getElementById('checkInInput').showPicker ? document.getElementById('checkInInput').showPicker() : document.getElementById('checkInInput').focus()">
+            <div class="field-content"
+              onclick="document.getElementById('checkInInput').showPicker ? document.getElementById('checkInInput').showPicker() : document.getElementById('checkInInput').focus()">
               <span class="field-label">Ngày nhận phòng</span>
               <span class="field-value" id="checkInDisplay">--/--/----</span>
               <input type="date" id="checkInInput" style="position: absolute; opacity: 0; pointer-events: none;">
             </div>
-            <span class="field-dropdown-icon" onclick="document.getElementById('checkInInput').showPicker ? document.getElementById('checkInInput').showPicker() : document.getElementById('checkInInput').focus()">
+            <span class="field-dropdown-icon"
+              onclick="document.getElementById('checkInInput').showPicker ? document.getElementById('checkInInput').showPicker() : document.getElementById('checkInInput').focus()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -146,12 +169,15 @@
                 <line x1="3" y1="10" x2="21" y2="10"></line>
               </svg>
             </span>
-            <div class="field-content" onclick="document.getElementById('checkOutInput').showPicker ? document.getElementById('checkOutInput').showPicker() : document.getElementById('checkOutInput').focus()">
-              <span class="field-label">Ngày trả phòng <small id="nightsBadge" style="color:var(--accent-primary); font-weight:700;">(1 đêm)</small></span>
+            <div class="field-content"
+              onclick="document.getElementById('checkOutInput').showPicker ? document.getElementById('checkOutInput').showPicker() : document.getElementById('checkOutInput').focus()">
+              <span class="field-label">Ngày trả phòng <small id="nightsBadge"
+                  style="color:var(--accent-primary); font-weight:700;">(1 đêm)</small></span>
               <span class="field-value" id="checkOutDisplay">--/--/----</span>
               <input type="date" id="checkOutInput" style="position: absolute; opacity: 0; pointer-events: none;">
             </div>
-            <span class="field-dropdown-icon" onclick="document.getElementById('checkOutInput').showPicker ? document.getElementById('checkOutInput').showPicker() : document.getElementById('checkOutInput').focus()">
+            <span class="field-dropdown-icon"
+              onclick="document.getElementById('checkOutInput').showPicker ? document.getElementById('checkOutInput').showPicker() : document.getElementById('checkOutInput').focus()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -248,7 +274,9 @@
           <div class="feature-icon-circle">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
-              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+              <path
+                d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z">
+              </path>
             </svg>
           </div>
           <h3 class="feature-title">Hỗ trợ 24/7</h3>
@@ -259,7 +287,9 @@
         <div class="feature-item">
           <div class="feature-icon-circle">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+              </polygon>
             </svg>
           </div>
           <h3 class="feature-title">Giá tốt nhất</h3>
@@ -324,10 +354,11 @@
             <div class="filter-heading">
               <span>Khoảng giá / đêm</span>
             </div>
-            <input type="range" id="filterPriceRange" min="1000000" max="4000000" step="200000" value="4000000" style="width: 100%; accent-color: var(--accent-primary); cursor: pointer;">
+            <input type="range" id="filterPriceRange" min="500000" max="10000000" step="250000" value="10000000"
+              style="width: 100%; accent-color: var(--accent-primary); cursor: pointer;">
             <div class="filter-range-values">
-              <span>1.000.000đ</span>
-              <span id="filterPriceMaxDisplay">Tối đa: 4.000.000đ</span>
+              <span>500.000đ</span>
+              <span id="filterPriceMaxDisplay">Tối đa: 10.000.000đ</span>
             </div>
           </div>
 
@@ -392,7 +423,8 @@
               Tìm thấy <strong id="resultsCount">4</strong> khách sạn &amp; resort phù hợp
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
-              <label for="sortSelector" style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;">Sắp xếp theo:</label>
+              <label for="sortSelector" style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;">Sắp
+                xếp theo:</label>
               <select id="sortSelector" class="results-sort-select">
                 <option value="featured">Nổi bật nhất</option>
                 <option value="price_asc">Giá tăng dần</option>
@@ -431,7 +463,7 @@
        ========================================================================== -->
   <section class="cta-section">
     <div class="container">
-      <div class="cta-banner" style="background-image: url('assets/images/cta_hotel_lounge.jpg');">
+      <div class="cta-banner" style="background-image: url('assets/images/hotel_sunrise_resort.jpg');">
         <div class="cta-backdrop"></div>
         <div class="cta-content-wrapper">
 
@@ -456,7 +488,8 @@
               <span>Bigger Memories</span>
               <!-- Stylized underline curve -->
               <svg class="cursive-underline" viewBox="0 0 220 24" fill="none">
-                <path d="M5 14C55 22 170 20 215 6" stroke="rgba(255,255,255,0.7)" stroke-width="2.5" stroke-linecap="round"></path>
+                <path d="M5 14C55 22 170 20 215 6" stroke="rgba(255,255,255,0.7)" stroke-width="2.5"
+                  stroke-linecap="round"></path>
               </svg>
             </div>
           </div>
@@ -518,7 +551,9 @@
           <!-- YouTube -->
           <a href="#" class="social-btn" aria-label="YouTube">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+              <path
+                d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z">
+              </path>
               <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#141210"></polygon>
             </svg>
           </a>
@@ -571,25 +606,44 @@
       <div class="modal-body" style="padding: 24px;">
 
         <!-- Selected Hotel Overview Bar -->
-        <div style="display: flex; gap: 14px; margin-bottom: 20px; align-items: center; background: #F8FAF8; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-          <img id="modalHotelImg" src="" alt="Hotel preview" style="width: 76px; height: 56px; object-fit: cover; border-radius: 4px;">
+        <div
+          style="display: flex; gap: 14px; margin-bottom: 20px; align-items: center; background: #F8FAF8; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <img id="modalHotelImg" src="" alt="Hotel preview"
+            style="width: 76px; height: 56px; object-fit: cover; border-radius: 4px;">
           <div style="flex: 1; min-width: 0;">
-            <h4 id="modalHotelName" style="font-size: 1rem; font-weight: 700; margin: 0 0 2px; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;"></h4>
+            <h4 id="modalHotelName"
+              style="font-size: 1rem; font-weight: 700; margin: 0 0 2px; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+            </h4>
             <div id="modalHotelLocation" style="font-size: 0.8rem; color: var(--text-secondary);"></div>
           </div>
           <div style="text-align: right;">
             <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Thời gian</span>
-            <strong id="wizardStayInfo" style="font-size: 0.88rem; color: var(--accent-primary);">1 đêm (2 khách)</strong>
+            <strong id="wizardStayInfo" style="font-size: 0.88rem; color: var(--accent-primary);">1 đêm (2
+              khách)</strong>
           </div>
         </div>
 
-        <!-- STEP 1: CHỌN HẠNG PHÒNG -->
+        <!-- STEP 1: CHỌN HẠNG PHÒNG, NGÀY Ở & SỐ LƯỢNG PHÒNG -->
         <div class="wizard-step-pane active" id="wizardStep1">
           <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: var(--text-primary);">
-            Bước 1: Chọn hạng phòng phù hợp với kỳ nghỉ của bạn
+            Bước 1: Chọn ngày ở, số lượng phòng &amp; hạng phòng phù hợp [FR-15..21]
           </h4>
-          <div id="wizardRoomsList" style="max-height: 340px; overflow-y: auto; padding-right: 4px;">
-            <!-- Dynamically populated from API -->
+          <div class="form-row" style="margin-bottom: 14px; gap: 10px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="bookCheckIn">Ngày nhận phòng *</label>
+              <input type="date" id="bookCheckIn" class="form-control" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="bookCheckOut">Ngày trả phòng *</label>
+              <input type="date" id="bookCheckOut" class="form-control" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0; max-width: 140px;">
+              <label class="form-label" for="bookRoomCount">Số lượng phòng</label>
+              <input type="number" id="bookRoomCount" class="form-control" min="1" max="10" value="1">
+            </div>
+          </div>
+          <div id="wizardRoomsList" style="max-height: 300px; overflow-y: auto; padding-right: 4px;">
+            <!-- Dynamically populated from GET /api/hotels/{id}/rooms -->
           </div>
           <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
             <button type="button" class="btn-pill btn-primary" id="btnNextToStep2">
@@ -606,7 +660,8 @@
           <div class="addon-services-container">
             <label class="addon-service-item" id="addonBuffetLabel">
               <div style="display: flex; align-items: center; gap: 12px;">
-                <input type="checkbox" id="addonBuffet" value="350000" style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
+                <input type="checkbox" id="addonBuffet" value="350000"
+                  style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
                 <div class="addon-info">
                   <h4>Buffet sáng Quốc tế thượng hạng</h4>
                   <p>Phục vụ không giới hạn món Á - Âu, trà &amp; cafe tươi mỗi sáng</p>
@@ -617,7 +672,8 @@
 
             <label class="addon-service-item" id="addonPickupLabel">
               <div style="display: flex; align-items: center; gap: 12px;">
-                <input type="checkbox" id="addonPickup" value="650000" style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
+                <input type="checkbox" id="addonPickup" value="650000"
+                  style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
                 <div class="addon-info">
                   <h4>Đưa đón sân bay Limousine cao cấp</h4>
                   <p>Xe đưa đón riêng tư, tài xế chuyên nghiệp đón tại sảnh ga đến</p>
@@ -628,7 +684,8 @@
 
             <label class="addon-service-item" id="addonSpaLabel">
               <div style="display: flex; align-items: center; gap: 12px;">
-                <input type="checkbox" id="addonSpa" value="950000" style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
+                <input type="checkbox" id="addonSpa" value="950000"
+                  style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
                 <div class="addon-info">
                   <h4>Gói Spa trị liệu đá nóng &amp; xông hơi thảo mộc (90 phút)</h4>
                   <p>Thư giãn tái tạo năng lượng với liệu pháp truyền thống độc quyền</p>
@@ -639,7 +696,8 @@
 
             <label class="addon-service-item" id="addonLaundryLabel">
               <div style="display: flex; align-items: center; gap: 12px;">
-                <input type="checkbox" id="addonLaundry" value="120000" style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
+                <input type="checkbox" id="addonLaundry" value="120000"
+                  style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
                 <div class="addon-info">
                   <h4>Dịch vụ giặt ủi lấy nhanh trong 4 giờ</h4>
                   <p>Giặt hấp và ủi phẳng chuẩn chất lượng khách sạn 5 sao</p>
@@ -651,7 +709,8 @@
 
           <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
             <button type="button" class="btn-pill btn-ghost" id="btnBackToStep1">&larr; Quay lại chọn phòng</button>
-            <button type="button" class="btn-pill btn-primary" id="btnNextToStep3">Tiếp tục: Thông tin đặt phòng &rarr;</button>
+            <button type="button" class="btn-pill btn-primary" id="btnNextToStep3">Tiếp tục: Thông tin đặt phòng
+              &rarr;</button>
           </div>
         </div>
 
@@ -716,14 +775,17 @@
               <div class="form-group">
                 <label class="form-label">Mã khuyến mãi / Voucher</label>
                 <div style="display: flex; gap: 8px;">
-                  <input type="text" id="bookPromoCode" class="form-control" placeholder="HESTORA2026" style="text-transform: uppercase;">
-                  <button type="button" id="btnApplyPromo" class="btn-pill btn-ghost" style="white-space: nowrap; padding: 0 16px;">Áp dụng</button>
+                  <input type="text" id="bookPromoCode" class="form-control" placeholder="HESTORA2026"
+                    style="text-transform: uppercase;">
+                  <button type="button" id="btnApplyPromo" class="btn-pill btn-ghost"
+                    style="white-space: nowrap; padding: 0 16px;">Áp dụng</button>
                 </div>
                 <div id="promoFeedback" style="font-size: 0.8rem; margin-top: 4px; display: none;"></div>
               </div>
               <div class="form-group">
                 <label class="form-label">Yêu cầu đặc biệt (tùy chọn)</label>
-                <input type="text" id="bookSpecialRequests" class="form-control" placeholder="Tầng cao, nhận phòng sớm, nôi em bé...">
+                <input type="text" id="bookSpecialRequests" class="form-control"
+                  placeholder="Tầng cao, nhận phòng sớm, nôi em bé...">
               </div>
             </div>
 
@@ -772,7 +834,9 @@
         </button>
         <button type="button" class="support-tab-btn" id="tabSupportContact">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            <path
+              d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+            </path>
           </svg>
           Kênh liên hệ Lễ tân
         </button>
@@ -780,7 +844,8 @@
 
       <!-- Tab 1: AI Chatbot -->
       <div class="support-tab-content active" id="paneSupportAI">
-        <div style="background: var(--color-secondary); border-radius: var(--radius-md); padding: 18px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+        <div
+          style="background: var(--color-secondary); border-radius: var(--radius-md); padding: 18px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
           <div>
             <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0 0 4px;">
               Trợ lý AI Trực Tuyến Hestora
@@ -798,16 +863,20 @@
           Gợi ý câu hỏi nhanh:
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          <button type="button" class="btn-pill btn-ghost quick-ai-ask" data-query="Khách sạn nào tại Phú Quốc có bãi biển riêng và hồ bơi vô cực?">
+          <button type="button" class="btn-pill btn-ghost quick-ai-ask"
+            data-query="Khách sạn nào tại Phú Quốc có bãi biển riêng và hồ bơi vô cực?">
             🏖️ Khách sạn Phú Quốc có biển riêng?
           </button>
-          <button type="button" class="btn-pill btn-ghost quick-ai-ask" data-query="Chính sách nhận phòng và trả phòng tiêu chuẩn là mấy giờ?">
+          <button type="button" class="btn-pill btn-ghost quick-ai-ask"
+            data-query="Chính sách nhận phòng và trả phòng tiêu chuẩn là mấy giờ?">
             ⏰ Giờ nhận phòng và trả phòng?
           </button>
-          <button type="button" class="btn-pill btn-ghost quick-ai-ask" data-query="Tôi muốn tra cứu đơn đặt phòng của mình thì làm thế nào?">
+          <button type="button" class="btn-pill btn-ghost quick-ai-ask"
+            data-query="Tôi muốn tra cứu đơn đặt phòng của mình thì làm thế nào?">
             🔍 Tra cứu đơn đặt phòng của tôi
           </button>
-          <button type="button" class="btn-pill btn-ghost quick-ai-ask" data-query="Các gói dịch vụ Spa và đưa đón sân bay hoạt động như thế nào?">
+          <button type="button" class="btn-pill btn-ghost quick-ai-ask"
+            data-query="Các gói dịch vụ Spa và đưa đón sân bay hoạt động như thế nào?">
             💆 Dịch vụ Spa &amp; Đưa đón sân bay
           </button>
         </div>
@@ -821,7 +890,9 @@
             <span style="font-size: 16px;">▾</span>
           </button>
           <div class="faq-answer-panel" style="display:block;">
-            Thời gian nhận phòng tiêu chuẩn là từ 14:00 và thời gian trả phòng là trước 12:00 trưa hôm sau. Quý khách có nhu cầu nhận phòng sớm hoặc trả phòng trễ vui lòng ghi chú trong yêu cầu đặc biệt khi đặt phòng hoặc liên hệ lễ tân để được hỗ trợ tùy thuộc vào tình trạng phòng thực tế.
+            Thời gian nhận phòng tiêu chuẩn là từ 14:00 và thời gian trả phòng là trước 12:00 trưa hôm sau. Quý khách có
+            nhu cầu nhận phòng sớm hoặc trả phòng trễ vui lòng ghi chú trong yêu cầu đặc biệt khi đặt phòng hoặc liên hệ
+            lễ tân để được hỗ trợ tùy thuộc vào tình trạng phòng thực tế.
           </div>
         </div>
 
@@ -831,7 +902,9 @@
             <span style="font-size: 16px;">▾</span>
           </button>
           <div class="faq-answer-panel">
-            Quý khách được miễn phí hủy phòng trước 48 giờ so với thời điểm nhận phòng. Với các yêu cầu hủy trong vòng 48 giờ hoặc vắng mặt, khách sạn có thể tính phí tương đương đêm đầu tiên theo quy định của từng chương trình ưu đãi.
+            Quý khách được miễn phí hủy phòng trước 48 giờ so với thời điểm nhận phòng. Với các yêu cầu hủy trong vòng
+            48 giờ hoặc vắng mặt, khách sạn có thể tính phí tương đương đêm đầu tiên theo quy định của từng chương trình
+            ưu đãi.
           </div>
         </div>
 
@@ -841,7 +914,9 @@
             <span style="font-size: 16px;">▾</span>
           </button>
           <div class="faq-answer-panel">
-            Có. Toàn bộ mức giá hiển thị trên Hestora đã bao gồm thuế VAT 8% và phí dịch vụ. Quý khách có thể cung cấp thông tin xuất hóa đơn doanh nghiệp cho nhân viên lễ tân khi làm thủ tục check-in hoặc qua mục Yêu cầu đặc biệt.
+            Có. Toàn bộ mức giá hiển thị trên Hestora đã bao gồm thuế VAT 8% và phí dịch vụ. Quý khách có thể cung cấp
+            thông tin xuất hóa đơn doanh nghiệp cho nhân viên lễ tân khi làm thủ tục check-in hoặc qua mục Yêu cầu đặc
+            biệt.
           </div>
         </div>
 
@@ -851,7 +926,8 @@
             <span style="font-size: 16px;">▾</span>
           </button>
           <div class="faq-answer-panel">
-            Hestora hỗ trợ thanh toán linh hoạt qua Cổng thanh toán trực tuyến VNPay QR, thẻ tín dụng/ghi nợ quốc tế (Visa, Mastercard, JCB) hoặc thanh toán trực tiếp bằng tiền mặt / thẻ tại quầy lễ tân khi nhận phòng.
+            Hestora hỗ trợ thanh toán linh hoạt qua Cổng thanh toán trực tuyến VNPay QR, thẻ tín dụng/ghi nợ quốc tế
+            (Visa, Mastercard, JCB) hoặc thanh toán trực tiếp bằng tiền mặt / thẻ tại quầy lễ tân khi nhận phòng.
           </div>
         </div>
 
@@ -861,7 +937,9 @@
             <span style="font-size: 16px;">▾</span>
           </button>
           <div class="faq-answer-panel">
-            Trẻ em dưới 6 tuổi được miễn phí lưu trú khi ngủ chung giường với bố mẹ. Trẻ em từ 6 đến 11 tuổi phụ thu bữa sáng buffet theo biểu phí quy định. Yêu cầu kê thêm giường phụ (Extra Bed) được áp dụng tại các hạng phòng Deluxe và Suite.
+            Trẻ em dưới 6 tuổi được miễn phí lưu trú khi ngủ chung giường với bố mẹ. Trẻ em từ 6 đến 11 tuổi phụ thu bữa
+            sáng buffet theo biểu phí quy định. Yêu cầu kê thêm giường phụ (Extra Bed) được áp dụng tại các hạng phòng
+            Deluxe và Suite.
           </div>
         </div>
       </div>
@@ -889,7 +967,8 @@
           </div>
         </div>
 
-        <div style="background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px;">
+        <div
+          style="background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px;">
           <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: var(--text-primary);">
             Gửi yêu cầu hỗ trợ trực tiếp tới nhân viên ca trực
           </h4>
@@ -904,13 +983,21 @@
                 <input type="tel" id="supPhone" class="form-control" placeholder="0901 234 567" required>
               </div>
             </div>
-            <div class="form-group">
-              <label class="form-label">Email liên hệ</label>
-              <input type="email" id="supEmail" class="form-control" placeholder="example@email.com">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Tiêu đề hỗ trợ</label>
+                <input type="text" id="supSubject" class="form-control" placeholder="Đổi ngày, hóa đơn, dịch vụ...">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email liên hệ *</label>
+                <input type="email" id="supEmail" class="form-control" placeholder="example@email.com" required>
+              </div>
             </div>
             <div class="form-group">
               <label class="form-label">Nội dung cần hỗ trợ *</label>
-              <textarea id="supMessage" class="form-control" rows="3" placeholder="Ví dụ: Tôi cần hỗ trợ đổi ngày nhận phòng đơn HB-1029..." required style="resize: vertical;"></textarea>
+              <textarea id="supMessage" class="form-control" rows="3"
+                placeholder="Ví dụ: Tôi cần hỗ trợ đổi ngày nhận phòng đơn HB-1029..." required
+                style="resize: vertical;"></textarea>
             </div>
             <div style="text-align: right;">
               <button type="submit" class="btn-pill btn-primary" style="padding: 10px 24px;">Gửi yêu cầu ngay</button>
@@ -932,15 +1019,190 @@
         <button type="button" class="modal-close-btn" id="closeMyBookingsModal" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body my-bookings-body">
-        <p class="my-bookings-hint">Danh sách các đơn đặt phòng gắn với tài khoản của bạn.</p>
+        <p class="my-bookings-hint">Quản lý đơn gắn tài khoản hoặc tra cứu nhanh đơn đặt phòng bằng Mã đơn + Email.</p>
+        <form id="lookupBookingForm"
+          style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; background:rgba(255,255,255,0.03); padding:12px; border-radius:10px; border:1px solid var(--border-subtle);">
+          <input type="text" id="lookupBookingCode" class="form-control" placeholder="Mã đơn (VD: HB-123456)"
+            style="flex:1; min-width:150px;" required>
+          <input type="email" id="lookupBookingEmail" class="form-control" placeholder="Email đã đặt phòng"
+            style="flex:1; min-width:180px;" required>
+          <button type="submit" class="btn-pill btn-primary" style="padding:8px 18px; white-space:nowrap;">Tra
+            cứu</button>
+        </form>
         <div id="myBookingsList" class="my-bookings-list" aria-live="polite"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       HOTEL DETAIL & REVIEWS MODAL [FR-14, FR-47]
+       ======================================================================== -->
+  <div class="modal-backdrop" id="hotelDetailModal" role="dialog" aria-modal="true" aria-labelledby="hotelDetailTitle">
+    <div class="modal-card wizard-modal-card" style="max-width: 780px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="hotelDetailTitle">Chi tiết khách sạn</h3>
+        <button type="button" class="modal-close-btn" id="closeHotelDetailModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body" id="hotelDetailBody" style="max-height:76vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       VOUCHER / RECEIPT MODAL [FR-29, FR-37, FR-44]
+       ======================================================================== -->
+  <div class="modal-backdrop" id="voucherModal" role="dialog" aria-modal="true" aria-labelledby="voucherModalTitle">
+    <div class="modal-card" style="max-width: 620px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="voucherModalTitle">Phiếu Xác Nhận &amp; Hóa Đơn Điện Tử</h3>
+        <button type="button" class="modal-close-btn" id="closeVoucherModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body" id="voucherContent"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; padding:0 24px 20px;">
+        <button type="button" class="btn-pill btn-primary" id="btnPrintVoucher">In / Lưu PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       ONLINE PAYMENT GATEWAY MODAL [FR-38, FR-39, FR-41]
+       ======================================================================== -->
+  <div class="modal-backdrop" id="paymentModal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="paymentModalTitle">Thanh Toán Trực Tuyến An Toàn</h3>
+        <button type="button" class="modal-close-btn" id="closePaymentModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="paymentGatewaySummary" style="margin-bottom:14px; font-size:0.9rem; line-height:1.6;"></div>
+        <form id="onlinePaymentForm">
+          <div class="form-group">
+            <label class="form-label" for="paymentCardOrAccount">Số thẻ / Tài khoản VNPay</label>
+            <input type="text" id="paymentCardOrAccount" class="form-control" placeholder="9704 1985 2619 1432"
+              required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="paymentHolderName">Tên chủ thẻ</label>
+              <input type="text" id="paymentHolderName" class="form-control" placeholder="NGUYEN VAN A" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="paymentOtpMock">Mã OTP xác nhận</label>
+              <input type="text" id="paymentOtpMock" class="form-control" placeholder="123456" value="123456" required>
+            </div>
+          </div>
+          <button type="submit" class="btn-pill btn-primary" id="btnConfirmOnlinePayment"
+            style="width:100%; padding:12px;">
+            Xác nhận thanh toán ngay
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODIFY BOOKING MODAL [FR-35]
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modifyBookingModal" role="dialog" aria-modal="true"
+    aria-labelledby="modifyBookingTitle">
+    <div class="modal-card" style="max-width: 520px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modifyBookingTitle">Thay đổi thông tin đặt phòng</h3>
+        <button type="button" class="modal-close-btn" id="closeModifyBookingModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="modifyBookingForm">
+          <input type="hidden" id="modBookingId">
+          <input type="hidden" id="modGuestEmail">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="modCheckIn">Ngày nhận phòng mới *</label>
+              <input type="date" id="modCheckIn" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modCheckOut">Ngày trả phòng mới *</label>
+              <input type="date" id="modCheckOut" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="modRoomType">Hạng phòng</label>
+              <input type="text" id="modRoomType" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modRoomCount">Số lượng phòng</label>
+              <input type="number" id="modRoomCount" class="form-control" min="1" max="10" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modSpecialRequests">Ghi chú yêu cầu</label>
+            <input type="text" id="modSpecialRequests" class="form-control"
+              placeholder="Yêu cầu nhận phòng sớm, tầng cao...">
+          </div>
+          <button type="submit" class="btn-pill btn-primary" style="width:100%; padding:11px;">Lưu thay đổi đơn
+            đặt</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       CUSTOMER PROFILE MODAL [FR-6, FR-8]
+       ======================================================================== -->
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="profileModalTitle">Thông Tin Tài Khoản</h3>
+        <button type="button" class="modal-close-btn" id="closeProfileModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="profileForm">
+          <div class="form-group">
+            <label class="form-label" for="profFullName">Họ và tên *</label>
+            <input type="text" id="profFullName" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profEmail">Email (không thể đổi)</label>
+            <input type="email" id="profEmail" class="form-control" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profPhone">Số điện thoại</label>
+            <input type="tel" id="profPhone" class="form-control" placeholder="0901 234 567">
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px;">
+            <a href="change-password.html" class="btn-pill btn-ghost" style="text-decoration:none;">Đổi mật khẩu</a>
+            <button type="submit" class="btn-pill btn-primary">Lưu hồ sơ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       CUSTOMER NOTIFICATIONS MODAL [FR-91, FR-92, FR-93]
+       ======================================================================== -->
+  <div class="modal-backdrop" id="notificationsModal" role="dialog" aria-modal="true"
+    aria-labelledby="notificationsModalTitle">
+    <div class="modal-card" style="max-width: 560px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="notificationsModalTitle">Thông Báo Của Tôi</h3>
+        <button type="button" class="modal-close-btn" id="closeNotificationsModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body" id="notificationsList" style="max-height:65vh; overflow-y:auto;"></div>
     </div>
   </div>
 
   <!-- ==========================================================================
        AUTHENTICATION MODAL (LOGIN & REGISTER)
        ========================================================================== -->
+  <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="flashlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 3h8l1.5 4h-11L8 3Z" />
+      <path d="M7 7h10l-1.5 10h-7L7 7Z" />
+      <path d="M10 17h4v4h-4z" />
+      <path d="m5 3-2-1M19 3l2-1" />
+    </symbol>
+  </svg>
   <div class="modal-backdrop" id="authModal">
     <div class="modal-card">
       <div class="modal-head">
@@ -948,12 +1210,6 @@
         <button class="modal-close-btn" id="closeAuthModal" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body">
-
-        <!-- Tab Selector -->
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Đăng nhập</button>
-          <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false">Đăng ký mới</button>
-        </div>
 
         <!-- Login Form -->
         <form id="formLogin">
@@ -963,30 +1219,31 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="loginPassword">Mật khẩu</label>
-            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+            <div class="login-password-field"><input type="password" id="loginPassword" class="form-control"
+                placeholder="••••••••" autocomplete="current-password" required><button type="button"
+                class="login-password-toggle" id="toggleLoginPassword" aria-label="Hiện mật khẩu"
+                aria-pressed="false"><svg aria-hidden="true">
+                  <use href="#flashlight-icon"></use>
+                </svg></button></div>
+            <a href="forgot-password.html" class="login-forgot-link">Quên mật khẩu?</a>
           </div>
           <button type="submit" class="btn-pill btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
             Đăng nhập ngay
           </button>
         </form>
 
-        <!-- Register Form -->
+        <!-- Register Form (opened from the separate navigation button) -->
         <form id="formRegister" style="display: none;">
-          <div class="form-group">
-            <label class="form-label" for="regName">Họ và tên</label>
-            <input type="text" id="regName" class="form-control" placeholder="Họ và tên của bạn" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="regEmail">Địa chỉ Email</label>
-            <input type="email" id="regEmail" class="form-control" placeholder="email@domain.com" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="regPassword">Mật khẩu</label>
-            <input type="password" id="regPassword" class="form-control" placeholder="Ít nhất 6 ký tự" required minlength="6">
-          </div>
-          <button type="submit" class="btn-pill btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
-            Tạo tài khoản
-          </button>
+          <div class="form-group"><label class="form-label" for="regName">Họ và tên</label><input type="text"
+              id="regName" class="form-control" placeholder="Họ và tên của bạn" required></div>
+          <div class="form-group"><label class="form-label" for="regEmail">Địa chỉ Email</label><input type="email"
+              id="regEmail" class="form-control" placeholder="email@domain.com" required></div>
+          <div class="form-group"><label class="form-label" for="regPhone">Số điện thoại</label><input type="tel"
+              id="regPhone" class="form-control" placeholder="0901 234 567"></div>
+          <div class="form-group"><label class="form-label" for="regPassword">Mật khẩu</label><input type="password"
+              id="regPassword" class="form-control" placeholder="Ít nhất 6 ký tự" required minlength="6"></div>
+          <button type="submit" class="btn-pill btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Tạo
+            tài khoản</button>
         </form>
 
       </div>
@@ -1013,4 +1270,5 @@
   <script src="js/vendor/react-lite.js"></script>
   <script src="js/ai-chatbot.js"></script>
 </body>
+
 </html>

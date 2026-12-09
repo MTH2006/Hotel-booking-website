@@ -15,6 +15,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
         Optional<Booking> findByBookingId(String bookingId);
 
+        Optional<Booking> findByIdempotencyKey(String idempotencyKey);
+
         List<Booking> findByUserIdOrderByCreatedAtDesc(Long userId);
 
         List<Booking> findByUserIdAndHiddenFromUserFalseOrderByCreatedAtDesc(Long userId);
@@ -30,7 +32,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         List<Booking> findByGuestEmailIgnoreCaseAndStatusAndCheckOutLessThanEqualOrderByCheckOutDesc(
                         String guestEmail, String status, LocalDate checkOut);
 
-        @Query("SELECT COUNT(b) FROM Booking b WHERE " +
+        @Query("SELECT b FROM Booking b WHERE b.status = 'COMPLETED' AND b.checkOut <= :today " +
+                        "AND ((:userId IS NOT NULL AND b.userId = :userId) OR LOWER(b.guestEmail) = LOWER(:guestEmail)) " +
+                        "ORDER BY b.checkOut DESC, b.createdAt DESC")
+        List<Booking> findEligibleCompletedBookings(
+                        @Param("userId") Long userId,
+                        @Param("guestEmail") String guestEmail,
+                        @Param("today") LocalDate today);
+
+        @Query("SELECT COALESCE(SUM(COALESCE(b.roomCount, 1)), 0) FROM Booking b WHERE " +
                         "b.hotelId = :hotelId AND " +
                         "b.roomType = :roomType AND " +
                         "b.status NOT IN ('CANCELLED') AND " +
@@ -39,6 +49,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         long countOverlappingBookings(
                         @Param("hotelId") Long hotelId,
                         @Param("roomType") String roomType,
+                        @Param("checkIn") LocalDate checkIn,
+                        @Param("checkOut") LocalDate checkOut);
+
+        @Query("SELECT COALESCE(SUM(COALESCE(b.roomCount, 1)), 0) FROM Booking b WHERE " +
+                        "b.hotelId = :hotelId AND " +
+                        "b.roomType = :roomType AND " +
+                        "b.bookingId <> :excludeBookingId AND " +
+                        "b.status NOT IN ('CANCELLED') AND " +
+                        "b.checkIn < :checkOut AND " +
+                        "b.checkOut > :checkIn")
+        long countOverlappingBookingsExcluding(
+                        @Param("hotelId") Long hotelId,
+                        @Param("roomType") String roomType,
+                        @Param("excludeBookingId") String excludeBookingId,
                         @Param("checkIn") LocalDate checkIn,
                         @Param("checkOut") LocalDate checkOut);
 

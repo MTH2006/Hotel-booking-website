@@ -5,7 +5,12 @@ param(
     [string]$DbName = "",
     [string]$DbHost = "",
     [int]$DbPort = 0,
-    [int]$Port = 0
+    [int]$Port = 0,
+    [string]$SmtpHost = "",
+    [int]$SmtpPort = 0,
+    [string]$SmtpUser = "",
+    [string]$SmtpPassword = "",
+    [string]$SmtpFrom = ""
 )
 
 $backendDir = Join-Path $PSScriptRoot "backend"
@@ -23,6 +28,9 @@ if (Test-Path $envFile) {
             $parts = $line.Split("=", 2)
             $k = $parts[0].Trim()
             $v = $parts[1].Trim()
+            if (($v.StartsWith('"') -and $v.EndsWith('"')) -or ($v.StartsWith("'") -and $v.EndsWith("'"))) {
+                if ($v.Length -ge 2) { $v = $v.Substring(1, $v.Length - 2) }
+            }
             if (-not [string]::IsNullOrEmpty($k) -and -not [System.Environment]::GetEnvironmentVariable($k)) {
                 [System.Environment]::SetEnvironmentVariable($k, $v, "Process")
             }
@@ -37,6 +45,11 @@ if ($DbName)     { $env:DB_NAME = $DbName }
 if ($DbHost)     { $env:DB_HOST = $DbHost }
 if ($DbPort -gt 0) { $env:DB_PORT = $DbPort }
 if ($Port -gt 0) { $env:SERVER_PORT = $Port }
+if ($SmtpHost)     { $env:SMTP_HOST = $SmtpHost }
+if ($SmtpPort -gt 0) { $env:SMTP_PORT = "$SmtpPort" }
+if ($SmtpUser)     { $env:SMTP_USERNAME = $SmtpUser }
+if ($SmtpPassword) { $env:SMTP_PASSWORD = $SmtpPassword }
+if ($SmtpFrom)     { $env:SMTP_FROM = $SmtpFrom }
 
 # Defaults if still empty
 if (-not $env:DB_HOST)     { $env:DB_HOST = "localhost" }
@@ -61,6 +74,13 @@ Write-Host " • Sửa mật khẩu trong file .env hoặc chạy với tham s�
 Write-Host "   .\start-backend.ps1 -DbPassword <mat_khau_cua_ban>" -ForegroundColor Cyan
 Write-Host " • Nếu dùng Docker (hotel_user):" -ForegroundColor Gray
 Write-Host "   .\start-backend.ps1 -DbUser hotel_user -DbPassword hotel_secure_password_2025" -ForegroundColor Cyan
+Write-Host "------------------------------------------" -ForegroundColor DarkGray
+if ($env:SMTP_HOST) {
+    Write-Host ">>> SMTP Email OTP: $($env:SMTP_HOST):$($(if ($env:SMTP_PORT) { $env:SMTP_PORT } else { '587' })) ($($env:SMTP_USERNAME))" -ForegroundColor Green
+} else {
+    Write-Host " [CẢNH BÁO] Chưa cấu hình SMTP_HOST -> chức năng gửi Email OTP sẽ báo lỗi." -ForegroundColor Yellow
+    Write-Host " Hãy copy .env.example thành .env và điền SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD." -ForegroundColor Gray
+}
 Write-Host "==========================================" -ForegroundColor Cyan
 
 # 3. Discover JDK 27

@@ -56,6 +56,18 @@ public class Booking {
     @Column(name = "room_type", nullable = false, length = 100)
     private String roomType;
 
+    @Column(name = "room_count", nullable = false)
+    private Integer roomCount = 1;
+
+    @Column(name = "addons_fee", nullable = false)
+    private Long addonsFee = 0L;
+
+    @Column(name = "addons_json", columnDefinition = "TEXT")
+    private String addonsJson;
+
+    @Column(name = "idempotency_key", unique = true, length = 100)
+    private String idempotencyKey;
+
     @Column(name = "total_price", nullable = false)
     private Long totalPrice;
 
@@ -157,6 +169,18 @@ public class Booking {
 
     public String getRoomType() { return roomType; }
     public void setRoomType(String roomType) { this.roomType = roomType; }
+
+    public Integer getRoomCount() { return roomCount; }
+    public void setRoomCount(Integer roomCount) { this.roomCount = roomCount; }
+
+    public Long getAddonsFee() { return addonsFee; }
+    public void setAddonsFee(Long addonsFee) { this.addonsFee = addonsFee; }
+
+    public String getAddonsJson() { return addonsJson; }
+    public void setAddonsJson(String addonsJson) { this.addonsJson = addonsJson; }
+
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 
     public Long getTotalPrice() { return totalPrice; }
     public void setTotalPrice(Long totalPrice) { this.totalPrice = totalPrice; }
