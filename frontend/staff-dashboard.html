@@ -190,12 +190,10 @@
               <button type="button" class="topbar-btn" onclick="filterBookings()">&#8635; Tải lại</button>
             </div>
             <div class="filter-bar">
-              <input type="text" class="filter-input filter-grow" id="bookingSearchInput"
-                placeholder="Tìm theo mã đơn HB-..., tên khách, SĐT, email..." oninput="filterBookings()">
-              <select class="filter-input" id="bookingHotelFilter" onchange="filterBookings()">
-                <option value="">Tất cả khách sạn</option>
-              </select>
-              <select class="filter-input" id="bookingStatusSelect" onchange="filterBookings()">
+              <input type="text" class="filter-input" id="bookingSearchInput" placeholder="🔍 Mã đơn, tên, SĐT, email, khách sạn..." oninput="filterBookings()">
+              <input type="date" class="filter-input" id="bookingFromDate" aria-label="Từ ngày nhận phòng" onchange="filterBookings()" style="max-width:170px;">
+              <input type="date" class="filter-input" id="bookingToDate" aria-label="Đến ngày nhận phòng" onchange="filterBookings()" style="max-width:170px;">
+              <select class="filter-input" style="max-width:200px;" id="bookingStatusSelect" onchange="filterBookings()">
                 <option value="">Tất cả trạng thái</option>
                 <option value="PENDING">PENDING (Chờ xác nhận)</option>
                 <option value="CONFIRMED">CONFIRMED (Đã xác nhận)</option>
@@ -1012,13 +1010,17 @@
       }
       tbody.innerHTML = recent.map(b => `
         <tr>
-          <td><strong>${escapeHtml(b.bookingId)}</strong></td>
-          <td><strong>${escapeHtml(b.guestName)}</strong><br><small>${escapeHtml(b.guestPhone || '')}</small></td>
-          <td>${escapeHtml(b.hotelName)}<br><small>${escapeHtml(b.roomType)} (${b.roomCount || 1} phòng)</small></td>
-          <td>${escapeHtml(b.checkIn)} &rarr; ${escapeHtml(b.checkOut)}</td>
-          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong><br><small>${escapeHtml(b.paymentStatus || 'UNPAID')}</small></td>
-          <td><span class="status-pill ${bookingStatusPillClass(b.status)}">${escapeHtml(b.status)}</span></td>
-          <td>${renderStaffBookingActions(b)}</td>
+          <td><strong>${b.bookingId}</strong></td>
+          <td><strong>${escapeHtml(b.guestName)}</strong><br><small style="color:#94a3b8;">${b.guestPhone}</small></td>
+          <td>${escapeHtml(b.hotelName)}<br><small style="color:#94a3b8;">${escapeHtml(b.roomType)}</small></td>
+          <td>${b.checkIn} → ${b.checkOut}</td>
+          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
+          <td><span class="room-status-badge status-${b.status === 'CONFIRMED' ? 'available' : (b.status === 'CHECKED_IN' ? 'occupied' : 'cleaning')}">${b.status}</span></td>
+          <td>
+            ${b.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="confirmStaffBooking('${b.bookingId}')">Xác nhận</button> <button class="btn-sm-action btn-cancel" onclick="rejectStaffBooking('${b.bookingId}')">Từ chối</button>` : ''}
+            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button> <button class="btn-sm-action btn-cancel" onclick="cancelStaffBooking('${b.bookingId}')">Xử lý hủy</button>` : ''}
+            ${b.status === 'CHECKED_IN' ? `<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${b.bookingId}')">Check-out</button>` : ''}
+          </td>
         </tr>
       `).join('');
     }
@@ -1105,9 +1107,14 @@
           <td><strong>${escapeHtml(b.bookingId)}</strong></td>
           <td><strong>${escapeHtml(b.guestName)}</strong><br><small>${escapeHtml(b.guestPhone || '')}</small></td>
           <td>${escapeHtml(b.hotelName)} - ${escapeHtml(b.roomType)}</td>
-          <td>${escapeHtml(b.checkIn)} &rarr; ${escapeHtml(b.checkOut)}</td>
-          <td><span class="status-pill ${b.paymentStatus === 'PAID' ? 'pill-paid' : 'pill-unpaid'}">${escapeHtml(b.paymentStatus || 'UNPAID')}</span></td>
-          <td><button type="button" class="btn-sm-action btn-checkin" onclick="quickCheckIn('${escapeHtml(b.bookingId)}')">Xác nhận Check-in</button></td>
+          <td>${b.checkIn} → ${b.checkOut}</td>
+          <td><strong>${(b.totalPrice || 0).toLocaleString()} VNĐ</strong></td>
+          <td><span class="room-status-badge">${b.status}</span></td>
+          <td>
+            ${b.status === 'PENDING' ? `<button class="btn-sm-action btn-confirm" onclick="confirmStaffBooking('${b.bookingId}')">Xác nhận</button> <button class="btn-sm-action btn-cancel" onclick="rejectStaffBooking('${b.bookingId}')">Từ chối</button>` : ''}
+            ${b.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" onclick="quickCheckIn('${b.bookingId}')">Check-in</button> <button class="btn-sm-action btn-cancel" onclick="cancelStaffBooking('${b.bookingId}')">Xử lý hủy</button>` : ''}
+            ${b.status === 'CHECKED_IN' ? `<button class="btn-sm-action btn-checkout" onclick="quickCheckOut('${b.bookingId}')">Check-out</button>` : ''}
+          </td>
         </tr>
       `).join('');
     }
@@ -1399,6 +1406,37 @@
       `).join('');
     }
 
+    async function staffBookingAction(bookingId, action, body = {}) {
+      const token = getAuthToken();
+      try {
+        const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/${action}`, {
+          method: action === 'cancel' ? 'POST' : 'PATCH',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: Object.keys(body).length ? JSON.stringify(body) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không thể cập nhật đơn đặt phòng.');
+        alert(data.message || 'Đã cập nhật đơn đặt phòng.');
+        await loadAllStaffData();
+      } catch (e) {
+        alert('Lỗi: ' + e.message);
+      }
+    }
+
+    function confirmStaffBooking(id) {
+      if (confirm(`Xác nhận đơn ${id}?`)) staffBookingAction(id, 'confirm');
+    }
+
+    function rejectStaffBooking(id) {
+      const reason = prompt(`Nhập lý do từ chối đơn ${id}:`);
+      if (reason && reason.trim()) staffBookingAction(id, 'reject', { reason: reason.trim() });
+    }
+
+    function cancelStaffBooking(id) {
+      const reason = prompt(`Nhập lý do xử lý hủy đơn ${id}:`);
+      if (reason && reason.trim()) staffBookingAction(id, 'cancel', { reason: reason.trim() });
+    }
+
     async function quickCheckIn(bookingId) {
       if (!confirm(`Xác nhận làm thủ tục Check-in cho đơn ${bookingId}?`)) return;
       const res = await fetch(`${API_BASE}/staff/bookings/${encodeURIComponent(bookingId)}/check-in`, {
@@ -1559,41 +1597,27 @@
             <p style="margin:4px 0; font-size:13.5px; color:var(--text-primary);">${escapeHtml(n.content)}</p>
             <small style="color:var(--text-muted);">Ghi nhận bởi ${escapeHtml(n.authorName)} &middot; ${escapeHtml(String(n.createdAt || '').replace('T', ' ').slice(0, 16))}</small>
           </div>
-          <div class="action-stack">
-            ${!n.handedOver ? `<button type="button" class="btn-sm-action btn-confirm" onclick="ackShiftNote(${n.id})">Xác nhận nhận ca</button>` : ''}
-            <button type="button" class="btn-sm-action btn-cancel" onclick="deleteShiftNote(${n.id})">Xóa</button>
+          <div style="margin-top:16px;">
+            ${match.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" style="padding:9px 20px; font-size:14px;" onclick="quickCheckIn('${match.bookingId}')">✓ Tiến hành Check-in ngay</button>` : '<span>Đơn chưa ở trạng thái được phép check-in.</span>'}
           </div>
         </div>
       `).join('');
     }
 
-    async function saveShiftNote() {
-      const content = document.getElementById('shiftNoteArea').value.trim();
-      const shiftName = document.getElementById('shiftNameSelect').value;
-      const priority = document.getElementById('shiftPrioritySelect').value;
-      if (!content) {
-        showStaffToast('Vui lòng nhập nội dung ghi chú ca làm.');
-        return;
-      }
-      const res = await fetch(`${API_BASE}/staff/shift-notes`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shiftName, priority, content })
-      });
-      if (res.ok) {
-        document.getElementById('shiftNoteArea').value = '';
-        showStaffToast('Đã lưu nhật ký bàn giao ca lên hệ thống!');
-        await loadShiftNotes();
-      } else {
-        const d = await res.json().catch(() => ({}));
-        showStaffToast(d.message || 'Không thể lưu ghi chú ca làm.');
-      }
-    }
+    function filterBookings() {
+      const kw = document.getElementById('bookingSearchInput').value.trim().toLowerCase();
+      const st = document.getElementById('bookingStatusSelect').value;
+      const from = document.getElementById('bookingFromDate').value;
+      const to = document.getElementById('bookingToDate').value;
 
-    async function ackShiftNote(id) {
-      const res = await fetch(`${API_BASE}/staff/shift-notes/${id}/handover`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${getAuthToken()}` }
+      const filtered = allBookings.filter(b => {
+        const haystack = [b.bookingId, b.guestName, b.guestPhone, b.guestEmail, b.hotelName]
+          .filter(Boolean).join(' ').toLowerCase();
+        const matchKw = !kw || haystack.includes(kw);
+        const matchSt = !st || b.status === st;
+        const matchFrom = !from || (b.checkIn && b.checkIn >= from);
+        const matchTo = !to || (b.checkIn && b.checkIn <= to);
+        return matchKw && matchSt && matchFrom && matchTo;
       });
       if (res.ok) {
         showStaffToast('Đã xác nhận nhận bàn giao ca.');
