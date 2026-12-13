@@ -84,9 +84,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                         "OR LOWER(b.hotelName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
                         "AND (:hotelId IS NULL OR b.hotelId = :hotelId) " +
                         "AND (:status IS NULL OR b.status = :status) " +
+                        "AND (:fromDate IS NULL OR b.checkIn >= :fromDate) " +
+                        "AND (:toDate IS NULL OR b.checkIn <= :toDate) " +
                         "ORDER BY b.createdAt DESC")
         List<Booking> searchStaffBookings(
                         @Param("keyword") String keyword,
                         @Param("hotelId") Long hotelId,
-                        @Param("status") String status);
+                        @Param("status") String status,
+                        @Param("fromDate") LocalDate fromDate,
+                        @Param("toDate") LocalDate toDate);
 }
