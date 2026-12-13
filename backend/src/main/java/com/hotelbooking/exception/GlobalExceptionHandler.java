@@ -11,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -69,6 +70,13 @@ public class GlobalExceptionHandler {
         log.warn("Database conflict occurred: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("success", false, "message", "Xung đột dữ liệu hoặc thao tác đồng thời. Vui lòng thử lại."));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException ex) {
+        String msg = ex.getReason() != null ? ex.getReason() : "Yêu cầu bị từ chối.";
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(Map.of("success", false, "message", msg));
     }
 
     @ExceptionHandler(Exception.class)

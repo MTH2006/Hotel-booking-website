@@ -7,14 +7,17 @@ import com.hotelbooking.repository.*;
 import com.hotelbooking.security.AuthTokenService;
 import com.hotelbooking.security.PasswordService;
 import com.hotelbooking.service.BookingService;
-
+import com.hotelbooking.service.EmailService;
+import com.hotelbooking.service.EmailVerificationService;
 import com.hotelbooking.service.PaymentService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +31,10 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -51,6 +58,7 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
     @Autowired private AuthTokenService tokenService;
     @Autowired private EmailVerificationOtpRepository emailOtpRepository;
     @Autowired private EmailVerificationService emailVerificationService;
+    @SpyBean private EmailService emailService;
 
     private User customer;
     private User admin;
@@ -298,15 +306,31 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Ten Da Cap Nhat"))
                 .andExpect(jsonPath("$.phone").value("0911222333"));
 
-        // FR-7: Change password and login with new password
-        mockMvc.perform(put("/api/auth/change-password")
+        // FR-7: Change password via OTP and login with new password
+        MvcResult cpOtpReq = mockMvc.perform(post("/api/auth/change-password/request-otp")
                         .header("Authorization", newToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "oldPassword", "Password@123",
                                 "newPassword", "NewSecret@456"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.purpose").value("CHANGE_PASSWORD"))
+                .andReturn();
+        String cpVerToken = objectMapper.readTree(cpOtpReq.getResponse().getContentAsString()).get("verificationToken").asText();
+
+        ArgumentCaptor<String> cpOtpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService, atLeastOnce()).sendPurposeOtpEmail(eq(email), eq("Ten Da Cap Nhat"), cpOtpCaptor.capture(), eq(5), eq("CHANGE_PASSWORD"), isNull());
+        String cpOtp = cpOtpCaptor.getValue();
+
+        mockMvc.perform(post("/api/auth/verify-email-otp")
+                        .header("Authorization", newToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "verificationToken", cpVerToken,
+                                "otp", cpOtp))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.purpose").value("CHANGE_PASSWORD"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

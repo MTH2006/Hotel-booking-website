@@ -1,14 +1,17 @@
 (() => {
   'use strict';
 
-  const API_AUTH_BASE = ((window.location.protocol.startsWith('http')
+  const API_BASE = (window.location.protocol.startsWith('http')
     && window.location.port !== '8080'
     && window.location.port !== '5500'
     && window.location.port !== '5173')
     ? '/api'
-    : 'http://localhost:8080/api') + '/auth';
+    : 'http://localhost:8080/api';
+  const API_AUTH_BASE = `${API_BASE}/auth`;
 
   const STORAGE_KEY = 'hestora_pending_otp';
+  const BACKUP_STORAGE_KEY = 'hestora_pending_otp_backup';
+  const RECEIPT_STORAGE_KEY = 'hestora_payment_receipt';
 
   const card = document.getElementById('liquidOtpCard');
   const stage = document.getElementById('otpStage');
@@ -26,6 +29,11 @@
   const btnVerifyLabel = document.getElementById('btnVerifyLabel');
   const btnResend = document.getElementById('btnResendOtp');
   const btnGoToLogin = document.getElementById('btnGoToLogin');
+  const backLinkEl = document.querySelector('.back-link');
+  const headingTitleEl = document.querySelector('.otp-heading h1');
+  const headingSubtitleEl = document.querySelector('.otp-subtitle');
+  const verifiedTitleEl = document.querySelector('.verified-title');
+  const verifiedDescEl = document.querySelector('.verified-desc');
 
   let pendingSession = loadPendingSession();
   let isVerifying = false;
@@ -34,12 +42,41 @@
   let isVerified = false;
   let timerHandle = null;
 
+  function getAuthToken() {
+    try {
+      const hotelUser = JSON.parse(localStorage.getItem('hotel_user') || 'null');
+      return localStorage.getItem('token') || hotelUser?.token || null;
+    } catch {
+      return localStorage.getItem('token') || null;
+    }
+  }
+
+  function getPurpose() {
+    return String(pendingSession?.purpose || 'EMAIL_VERIFICATION').toUpperCase();
+  }
+
+  function requiresAuthForPurpose(purpose) {
+    return purpose === 'CHANGE_PASSWORD' || purpose === 'PAYMENT';
+  }
+
+  function buildHeaders(includeAuth) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (includeAuth) {
+      const token = getAuthToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
+  }
+
   function loadPendingSession() {
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
+      const raw = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !parsed.verificationToken) return null;
+      if (!sessionStorage.getItem(STORAGE_KEY)) {
+        sessionStorage.setItem(STORAGE_KEY, raw);
+      }
       return parsed;
     } catch {
       return null;
@@ -48,15 +85,52 @@
 
   function savePendingSession(next) {
     pendingSession = next;
+    const raw = JSON.stringify(next);
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      sessionStorage.setItem(STORAGE_KEY, raw);
+      localStorage.setItem(BACKUP_STORAGE_KEY, raw);
     } catch { /* ignore storage quota errors */ }
   }
 
   function clearPendingSession() {
     try {
       sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(BACKUP_STORAGE_KEY);
     } catch { /* ignore */ }
+  }
+
+  function applyPurposeCopy() {
+    const purpose = getPurpose();
+    if (purpose === 'CHANGE_PASSWORD') {
+      document.title = 'Xác thực đổi mật khẩu OTP | HESTORA';
+      if (backLinkEl) {
+        backLinkEl.href = 'change-password.html';
+        backLinkEl.textContent = '← Đổi mật khẩu';
+      }
+      if (headingTitleEl) headingTitleEl.textContent = 'Xác thực đổi mật khẩu';
+      if (headingSubtitleEl) {
+        headingSubtitleEl.textContent = 'Nhập mã xác thực 6 chữ số vừa được gửi tới email đăng ký để hoàn tất đổi mật khẩu.';
+      }
+      if (btnVerifyLabel && !isVerifying) btnVerifyLabel.textContent = 'Xác nhận đổi mật khẩu';
+      return;
+    }
+
+    if (purpose === 'PAYMENT') {
+      document.title = 'Xác thực thanh toán OTP | HESTORA';
+      if (backLinkEl) {
+        backLinkEl.href = 'index.html';
+        backLinkEl.textContent = '← Trang chủ';
+      }
+      if (headingTitleEl) headingTitleEl.textContent = 'Xác thực thanh toán';
+      if (headingSubtitleEl) {
+        const bookingRef = pendingSession?.bookingId ? ` cho đơn ${pendingSession.bookingId}` : '';
+        headingSubtitleEl.textContent = `Nhập mã OTP 6 chữ số vừa được gửi tới email của bạn để xác nhận thanh toán${bookingRef}.`;
+      }
+      if (btnVerifyLabel && !isVerifying) btnVerifyLabel.textContent = 'Xác nhận thanh toán';
+      return;
+    }
+
+    document.title = 'Xác thực Email OTP | HESTORA';
   }
 
   function setFeedback(message, type = '') {
@@ -102,7 +176,8 @@
     }
 
     if (btnVerify) {
-      btnVerify.disabled = isVerifying || isExpired || isVerified || !pendingSession || filledCount < 6;
+      btnVerify.disabled = isVerifying || isExpired || isVerified || !pendingSession;
+      btnVerify.setAttribute('aria-disabled', String(filledCount < 6 || btnVerify.disabled));
     }
   }
 
@@ -132,7 +207,6 @@
     if (!pendingSession || isVerified) return;
     const now = Date.now();
 
-    // 5-minute expiration countdown
     const expSec = Math.ceil((Number(pendingSession.expiresAt || 0) - now) / 1000);
     if (expSec <= 0) {
       isExpired = true;
@@ -146,7 +220,6 @@
       countdownPill?.classList.remove('expired');
     }
 
-    // 60-second resend cooldown
     const resendSec = Math.ceil((Number(pendingSession.resendAvailableAt || 0) - now) / 1000);
     if (btnResend) {
       if (isResending) {
@@ -162,27 +235,93 @@
     }
   }
 
-  function showVerifiedState() {
+  function showVerifiedState(options = {}) {
     isVerified = true;
     if (timerHandle) clearInterval(timerHandle);
+    const purpose = getPurpose();
     const emailParam = pendingSession?.email ? `&email=${encodeURIComponent(pendingSession.email)}` : '';
+    const bookingId = pendingSession?.bookingId || options.bookingId || '';
+    const returnUrl = pendingSession?.returnUrl || '';
     clearPendingSession();
     card?.classList.add('is-verified');
 
-    const redirectUrl = `index.html?auth=login&verified=1${emailParam}`;
+    let redirectUrl = `index.html?auth=login&verified=1${emailParam}`;
+    if (purpose === 'CHANGE_PASSWORD') {
+      if (verifiedTitleEl) verifiedTitleEl.textContent = 'Đổi mật khẩu thành công';
+      if (verifiedDescEl) {
+        verifiedDescEl.textContent = 'Xác thực OTP thành công. Mật khẩu tài khoản HESTORA của bạn đã được cập nhật an toàn. Đang quay lại...';
+      }
+      if (btnGoToLogin) btnGoToLogin.textContent = 'Quay lại đổi mật khẩu →';
+      redirectUrl = returnUrl || 'change-password.html?otpVerified=1';
+    } else if (purpose === 'PAYMENT') {
+      if (verifiedTitleEl) verifiedTitleEl.textContent = 'Thanh toán thành công';
+      if (verifiedDescEl) {
+        const txnText = options.transactionId ? ` (Mã GD: ${options.transactionId})` : '';
+        verifiedDescEl.textContent = `Xác thực OTP thành công! Giao dịch thanh toán đơn ${bookingId} đã hoàn tất${txnText} (Trạng thái: PAID). Đang mở hóa đơn điện tử...`;
+      }
+      if (btnGoToLogin) btnGoToLogin.textContent = 'Xem hóa đơn điện tử →';
+      redirectUrl = `index.html?paymentSuccess=${encodeURIComponent(bookingId)}`;
+    }
+
     if (btnGoToLogin) {
       btnGoToLogin.onclick = () => { window.location.href = redirectUrl; };
     }
     setTimeout(() => {
       window.location.href = redirectUrl;
-    }, 2400);
+    }, 2600);
+  }
+
+  async function completeVerifiedPayment(otpGrantToken) {
+    const token = getAuthToken();
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(pendingSession?.idempotencyKey ? { 'Idempotency-Key': pendingSession.idempotencyKey } : {})
+    };
+
+    const payRes = await fetch(`${API_BASE}/payments/process`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        bookingId: pendingSession.bookingId,
+        paymentMethod: pendingSession.paymentMethod || 'VNPAY',
+        amount: pendingSession.amount,
+        cardOrBankInfo: pendingSession.cardOrBankInfo || '',
+        guestEmail: pendingSession.guestEmail || pendingSession.email || '',
+        idempotencyKey: pendingSession.idempotencyKey,
+        otpGrantToken
+      })
+    });
+    const payResult = await payRes.json().catch(() => ({}));
+    if (!payRes.ok || !payResult.success) {
+      throw new Error(payResult.message || 'Không thể hoàn tất giao dịch thanh toán.');
+    }
+
+    try {
+      sessionStorage.setItem(RECEIPT_STORAGE_KEY, JSON.stringify({
+        bookingId: pendingSession.bookingId,
+        guestEmail: pendingSession.guestEmail || pendingSession.email || '',
+        transactionId: payResult.payment?.transactionId || ''
+      }));
+    } catch { /* ignore */ }
+
+    return payResult;
   }
 
   async function submitOtpVerification() {
     if (isVerifying || isVerified || !pendingSession) return;
+    const purpose = getPurpose();
+    if (requiresAuthForPurpose(purpose) && !getAuthToken()) {
+      setFeedback('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại trước khi xác thực OTP.', 'error');
+      return;
+    }
+
     const otp = getOtpValue();
     if (!/^\d{6}$/.test(otp)) {
+      triggerShake();
       setFeedback('Vui lòng nhập đầy đủ 6 chữ số OTP.', 'error');
+      const firstEmpty = cells.find((c) => !/^\d$/.test(c.value)) || cells[0];
+      firstEmpty?.focus();
       return;
     }
     if (isExpired) {
@@ -201,7 +340,7 @@
     try {
       const response = await fetch(`${API_AUTH_BASE}/verify-email-otp`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildHeaders(requiresAuthForPurpose(purpose)),
         body: JSON.stringify({
           verificationToken: pendingSession.verificationToken,
           otp
@@ -210,6 +349,15 @@
       const result = await response.json().catch(() => ({}));
 
       if (response.ok && result.success) {
+        if (purpose === 'PAYMENT') {
+          if (btnVerifyLabel) btnVerifyLabel.innerHTML = '<span class="spinner-ring"></span> Đang xử lý thanh toán...';
+          const payResult = await completeVerifiedPayment(result.otpGrantToken);
+          showVerifiedState({
+            bookingId: pendingSession.bookingId,
+            transactionId: payResult.payment?.transactionId || ''
+          });
+          return;
+        }
         showVerifiedState();
         return;
       }
@@ -231,14 +379,14 @@
       }
       setCellsDisabled(false);
       clearOtpInputs(true);
-    } catch {
+    } catch (err) {
       triggerShake();
-      setFeedback('Không thể kết nối máy chủ xác thực. Vui lòng thử lại.', 'error');
+      setFeedback(err?.message || 'Không thể kết nối máy chủ xác thực. Vui lòng thử lại.', 'error');
       setCellsDisabled(false);
     } finally {
       isVerifying = false;
       if (!isVerified && btnVerifyLabel) {
-        btnVerifyLabel.textContent = 'Xác thực mã OTP';
+        applyPurposeCopy();
       }
       updateLiquidVisuals();
       updateTimers();
@@ -247,6 +395,11 @@
 
   async function handleResendOtp() {
     if (isResending || isVerifying || isVerified || !pendingSession) return;
+    const purpose = getPurpose();
+    if (requiresAuthForPurpose(purpose) && !getAuthToken()) {
+      setFeedback('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'error');
+      return;
+    }
     const now = Date.now();
     if (Number(pendingSession.resendAvailableAt || 0) > now) return;
 
@@ -258,7 +411,7 @@
     try {
       const response = await fetch(`${API_AUTH_BASE}/resend-email-otp`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildHeaders(requiresAuthForPurpose(purpose)),
         body: JSON.stringify({
           verificationToken: pendingSession.verificationToken
         })
@@ -271,6 +424,7 @@
           ...pendingSession,
           verificationToken: result.verificationToken || pendingSession.verificationToken,
           maskedEmail: result.maskedEmail || pendingSession.maskedEmail,
+          purpose: result.purpose || pendingSession.purpose,
           expiresAt: Date.now() + (result.expiresInSeconds || 300) * 1000,
           resendAvailableAt: Date.now() + (result.resendCooldownSeconds || 60) * 1000
         });
@@ -314,7 +468,6 @@
           return;
         }
 
-        // Handle multi-char paste/autofill directly inside input event
         if (digits.length > 1) {
           applyDigitSequence(digits, idx);
           return;
@@ -390,6 +543,7 @@
 
   function init() {
     bindOtpInputs();
+    applyPurposeCopy();
 
     form?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -402,7 +556,16 @@
       setCellsDisabled(true);
       if (btnVerify) btnVerify.disabled = true;
       if (btnResend) btnResend.disabled = true;
-      setFeedback('Không tìm thấy phiên đăng ký đang chờ xác thực. Vui lòng đăng ký hoặc đăng nhập lại.', 'error');
+      setFeedback('Không tìm thấy phiên đang chờ xác thực OTP. Vui lòng thực hiện lại thao tác.', 'error');
+      return;
+    }
+
+    if (requiresAuthForPurpose(getPurpose()) && !getAuthToken()) {
+      if (maskedEmailEl) maskedEmailEl.textContent = pendingSession.maskedEmail || 'email của bạn';
+      setCellsDisabled(true);
+      if (btnVerify) btnVerify.disabled = true;
+      if (btnResend) btnResend.disabled = true;
+      setFeedback('Bạn cần đăng nhập tài khoản trước khi xác thực OTP cho thao tác này.', 'error');
       return;
     }
 

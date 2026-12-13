@@ -74,6 +74,8 @@ function startServer(port) {
       urlPath = '/index.html';
     } else if (urlPath === '/hotel_management.html' || decodedPath.includes('hotel_management')) {
       urlPath = '/hotel-management.html';
+    } else if (urlPath === '/admin/system-management' || urlPath === '/admin/system-management/') {
+      urlPath = '/admin/system-management/index.html';
     } else if (decodedPath.includes('admin') && decodedPath.includes('dashboard')) {
       urlPath = '/admin-dashboard.html';
     } else if (decodedPath.includes('staff') && decodedPath.includes('dashboard')) {

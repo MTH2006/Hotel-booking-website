@@ -120,8 +120,11 @@ services:
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-HESTORA Hotel Booking}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_SSL: ${SMTP_SSL:-false}
+      DB_CENTER_DATA_DIR: /app/db-center-data
     ports:
       - "8080:8080"
+    volumes:
+      - db_center_data:/app/db-center-data
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/api/hotels/featured || exit 1"]
       interval: 10s
@@ -161,6 +164,8 @@ volumes:
   hotel_db_data:
     driver: local
   pgadmin_data:
+    driver: local
+  db_center_data:
     driver: local
 
 networks:
