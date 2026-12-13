@@ -214,18 +214,65 @@ public class AuthService {
 
     @Transactional
     public EmailVerificationService.VerificationOutcome verifyEmailOtp(String verificationToken, String otp) {
+        return verifyEmailOtp(verificationToken, otp, null);
+    }
+
+    @Transactional
+    public EmailVerificationService.VerificationOutcome verifyEmailOtp(
+            String verificationToken,
+            String otp,
+            User authenticatedCaller) {
         if (emailVerificationService == null) {
-            return EmailVerificationService.VerificationOutcome.failure("SERVICE_UNAVAILABLE", "Dịch vụ xác thực OTP chưa sẵn sàng.", null);
+            return EmailVerificationService.VerificationOutcome.failure(
+                    503, "SERVICE_UNAVAILABLE", "Dịch vụ xác thực OTP chưa sẵn sàng.", null);
         }
-        return emailVerificationService.verifyOtp(verificationToken, otp);
+        return emailVerificationService.verifyOtp(verificationToken, otp, authenticatedCaller);
     }
 
     @Transactional
     public EmailVerificationService.ResendOutcome resendEmailOtp(String verificationToken, String clientIp) {
+        return resendEmailOtp(verificationToken, clientIp, null);
+    }
+
+    @Transactional
+    public EmailVerificationService.ResendOutcome resendEmailOtp(
+            String verificationToken,
+            String clientIp,
+            User authenticatedCaller) {
         if (emailVerificationService == null) {
             return EmailVerificationService.ResendOutcome.failure(503, "Dịch vụ xác thực OTP chưa sẵn sàng.", 0);
         }
-        return emailVerificationService.resendOtp(verificationToken, clientIp);
+        return emailVerificationService.resendOtp(verificationToken, clientIp, authenticatedCaller);
+    }
+
+    @Transactional
+    public EmailVerificationService.ChallengeIssueResult requestChangePasswordOtp(
+            User currentUser,
+            String oldPassword,
+            String newPassword,
+            String clientIp) {
+        if (currentUser == null || !currentUser.isActive()) {
+            throw new IllegalArgumentException("Tài khoản không hợp lệ.");
+        }
+        if (oldPassword == null || newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự.");
+        }
+        if (!passwords.matches(oldPassword, currentUser.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác.");
+        }
+        if (emailVerificationService == null) {
+            throw new IllegalStateException("Dịch vụ xác thực OTP chưa sẵn sàng.");
+        }
+        String pendingPasswordHash = passwords.hash(newPassword);
+        String requestId = "cp_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        return emailVerificationService.issuePurposeOtp(
+                currentUser,
+                EmailVerificationService.PURPOSE_CHANGE_PASSWORD,
+                requestId,
+                pendingPasswordHash,
+                null,
+                clientIp
+        );
     }
 
     // FR-6: Lấy thông tin cá nhân hiện tại

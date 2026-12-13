@@ -6,11 +6,14 @@ import com.hotelbooking.model.*;
 import com.hotelbooking.repository.*;
 import com.hotelbooking.security.AuthTokenService;
 import com.hotelbooking.security.PasswordService;
+import com.hotelbooking.service.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,6 +28,9 @@ import java.util.HexFormat;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -46,6 +52,7 @@ class Batch1SecurityAndIntegrityIntegrationTest {
     @Autowired private SupportRequestRepository supportRequestRepository;
     @Autowired private PasswordService passwordService;
     @Autowired private AuthTokenService tokenService;
+    @SpyBean private EmailService emailService;
 
     private User customer1;
     private User customer2;
@@ -240,18 +247,54 @@ class Batch1SecurityAndIntegrityIntegrationTest {
                 .andExpect(status().isForbidden());
 
         // Tampered amount rejected
-        mockMvc.perform(post("/api/payments/process")
+        mockMvc.perform(post("/api/payments/request-otp")
                         .header("Authorization", tokenCustomer1)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("bookingId", "HB-PAY-001", "paymentMethod", "VNPAY", "amount", 100))))
                 .andExpect(status().isBadRequest());
 
-        // Valid payment with Idempotency-Key succeeds
-        MvcResult payRes = mockMvc.perform(post("/api/payments/process")
+        // Direct process without OTP rejected (403)
+        mockMvc.perform(post("/api/payments/process")
+                        .header("Authorization", tokenCustomer1)
+                        .header("Idempotency-Key", "pay-no-otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("bookingId", "HB-PAY-001", "paymentMethod", "VNPAY", "amount", 4000000))))
+                .andExpect(status().isForbidden());
+
+        // Request and verify PAYMENT OTP for Customer 1
+        MvcResult otpReqRes = mockMvc.perform(post("/api/payments/request-otp")
                         .header("Authorization", tokenCustomer1)
                         .header("Idempotency-Key", "pay-key-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("bookingId", "HB-PAY-001", "paymentMethod", "VNPAY", "amount", 4000000))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.purpose").value("PAYMENT"))
+                .andReturn();
+        String payVerificationToken = objectMapper.readTree(otpReqRes.getResponse().getContentAsString()).get("verificationToken").asText();
+
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService, atLeastOnce()).sendPurposeOtpEmail(eq("c1@test.vn"), eq("Khach Mot"), otpCaptor.capture(), eq(5), eq("PAYMENT"), org.mockito.ArgumentMatchers.anyString());
+        String payOtp = otpCaptor.getValue();
+
+        MvcResult otpVerifyRes = mockMvc.perform(post("/api/auth/verify-email-otp")
+                        .header("Authorization", tokenCustomer1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("verificationToken", payVerificationToken, "otp", payOtp))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.otpGrantToken").isNotEmpty())
+                .andReturn();
+        String otpGrantToken = objectMapper.readTree(otpVerifyRes.getResponse().getContentAsString()).get("otpGrantToken").asText();
+
+        // Valid payment with OTP Grant + Idempotency-Key succeeds
+        MvcResult payRes = mockMvc.perform(post("/api/payments/process")
+                        .header("Authorization", tokenCustomer1)
+                        .header("Idempotency-Key", "pay-key-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "bookingId", "HB-PAY-001",
+                                "paymentMethod", "VNPAY",
+                                "amount", 4000000,
+                                "otpGrantToken", otpGrantToken))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.payment.status").value("SUCCESS"))
                 .andReturn();
@@ -263,7 +306,11 @@ class Batch1SecurityAndIntegrityIntegrationTest {
                         .header("Authorization", tokenCustomer1)
                         .header("Idempotency-Key", "pay-key-1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("bookingId", "HB-PAY-001", "paymentMethod", "VNPAY", "amount", 4000000))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "bookingId", "HB-PAY-001",
+                                "paymentMethod", "VNPAY",
+                                "amount", 4000000,
+                                "otpGrantToken", otpGrantToken))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.payment.transactionId").value(txnId));
 
@@ -272,7 +319,11 @@ class Batch1SecurityAndIntegrityIntegrationTest {
                         .header("Authorization", tokenCustomer1)
                         .header("Idempotency-Key", "pay-key-2")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("bookingId", "HB-PAY-001", "paymentMethod", "VNPAY", "amount", 4000000))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "bookingId", "HB-PAY-001",
+                                "paymentMethod", "VNPAY",
+                                "amount", 4000000,
+                                "otpGrantToken", otpGrantToken))))
                 .andExpect(status().isConflict());
 
         // Customer cannot refund; Staff can refund

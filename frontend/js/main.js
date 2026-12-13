@@ -171,6 +171,28 @@
       }
     },
 
+    async requestPaymentOtp(payload, idempotencyKey) {
+      try {
+        const headers = authHeaders({
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey || newIdempotencyKey()
+        });
+        const res = await fetch(`${API_BASE_URL}/payments/request-otp`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { success: false, code: data.code, message: data.message || 'Không thể gửi mã OTP thanh toán.' };
+        }
+        return data;
+      } catch {
+        return { success: false, message: 'Không thể kết nối máy chủ để gửi mã OTP.' };
+      }
+    },
+
     async processPayment(payload, idempotencyKey) {
       try {
         const headers = authHeaders({
@@ -523,6 +545,21 @@
     if (query.get('auth') === 'login') openAuthModal('login');
     if (query.get('verified') === '1') {
       showToast('Xác thực email thành công! Bạn có thể đăng nhập ngay.', 'success');
+    }
+    const paymentSuccessBookingId = query.get('paymentSuccess');
+    if (paymentSuccessBookingId) {
+      let receiptMeta = null;
+      try {
+        receiptMeta = JSON.parse(sessionStorage.getItem('hestora_payment_receipt') || 'null');
+        sessionStorage.removeItem('hestora_payment_receipt');
+      } catch (_) {}
+      const txnNote = receiptMeta?.transactionId ? ` Mã GD: ${receiptMeta.transactionId}` : '';
+      showToast(`Thanh toán thành công!${txnNote}`, 'success');
+      refreshNotificationBadge();
+      openVoucherModal(paymentSuccessBookingId, receiptMeta?.guestEmail || state.currentUser?.email || '');
+      if (window.history?.replaceState) {
+        window.history.replaceState({}, '', 'index.html');
+      }
     }
   });
 
@@ -1362,27 +1399,52 @@
       e.preventDefault();
       const b = state.pendingPaymentBooking;
       if (!b) return;
+      if (!state.currentUser?.token) {
+        modal?.classList.remove('active');
+        showToast('Vui lòng đăng nhập tài khoản để nhận mã OTP xác nhận thanh toán.', 'error');
+        openAuthModal('login');
+        return;
+      }
       const btn = document.getElementById('btnConfirmOnlinePayment');
-      if (btn) { btn.disabled = true; btn.textContent = 'Đang xử lý giao dịch...'; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi mã OTP...'; }
 
       const cardInfo = document.getElementById('paymentCardOrAccount')?.value.trim();
-      const res = await HotelAPI.processPayment({
+      const idempotencyKey = newIdempotencyKey();
+      const res = await HotelAPI.requestPaymentOtp({
         bookingId: b.bookingId,
         paymentMethod: b.paymentMethod,
         amount: b.totalPrice,
         cardOrBankInfo: cardInfo,
-        email: b.guestEmail
-      }, newIdempotencyKey());
+        idempotencyKey
+      }, idempotencyKey);
 
-      if (btn) { btn.disabled = false; btn.textContent = 'Xác nhận thanh toán ngay'; }
-      if (res.success) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Gửi mã OTP & Tiếp tục thanh toán'; }
+      if (res.success && res.verificationToken) {
+        const pendingPayload = JSON.stringify({
+          purpose: 'PAYMENT',
+          verificationToken: res.verificationToken,
+          maskedEmail: res.maskedEmail || state.currentUser.email,
+          email: state.currentUser.email,
+          bookingId: b.bookingId,
+          paymentMethod: res.paymentMethod || b.paymentMethod,
+          amount: res.amount ?? b.totalPrice,
+          cardOrBankInfo: cardInfo,
+          guestEmail: b.guestEmail || state.currentUser.email,
+          idempotencyKey: res.idempotencyKey || idempotencyKey,
+          expiresAt: Date.now() + (res.expiresInSeconds || 300) * 1000,
+          resendAvailableAt: Date.now() + (res.resendCooldownSeconds ?? 60) * 1000,
+          returnUrl: 'index.html'
+        });
+        try {
+          sessionStorage.setItem('hestora_pending_otp', pendingPayload);
+          localStorage.setItem('hestora_pending_otp_backup', pendingPayload);
+        } catch (_) {}
         modal?.classList.remove('active');
         state.pendingPaymentBooking = null;
-        showToast(`Thanh toán thành công! Mã GD: ${res.payment?.transactionId || ''}`);
-        refreshNotificationBadge();
-        openVoucherModal(b.bookingId, b.guestEmail);
+        showToast(`Đã gửi mã OTP xác nhận thanh toán tới ${res.maskedEmail || 'email của bạn'}.`, 'success');
+        setTimeout(() => { window.location.href = 'verify-email-otp.html'; }, 350);
       } else {
-        showToast(res.message || 'Thanh toán không thành công.', 'error');
+        showToast(res.message || 'Không thể khởi tạo xác thực OTP thanh toán.', 'error');
       }
     });
   }

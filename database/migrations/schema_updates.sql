@@ -379,3 +379,15 @@ CREATE TABLE IF NOT EXISTS staff_shift_notes (
 );
 CREATE INDEX IF NOT EXISTS idx_staff_shift_notes_created ON staff_shift_notes(created_at DESC);
 
+-- 11.11 Multi-purpose OTP support (CHANGE_PASSWORD, PAYMENT, EMAIL_VERIFICATION)
+ALTER TABLE email_verification_otps ADD COLUMN IF NOT EXISTS purpose VARCHAR(40);
+UPDATE email_verification_otps SET purpose = 'EMAIL_VERIFICATION' WHERE purpose IS NULL;
+ALTER TABLE email_verification_otps ALTER COLUMN purpose SET DEFAULT 'EMAIL_VERIFICATION';
+ALTER TABLE email_verification_otps ALTER COLUMN purpose SET NOT NULL;
+
+ALTER TABLE email_verification_otps ADD COLUMN IF NOT EXISTS reference_id VARCHAR(120);
+ALTER TABLE email_verification_otps ADD COLUMN IF NOT EXISTS payload_data TEXT;
+ALTER TABLE email_verification_otps ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMP WITH TIME ZONE;
+CREATE INDEX IF NOT EXISTS idx_email_otp_user_purpose_active
+    ON email_verification_otps(user_id, purpose, used, created_at DESC);
+

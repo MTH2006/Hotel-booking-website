@@ -83,15 +83,30 @@ public class EmailService {
     }
 
     public void sendVerificationOtpEmail(String recipientEmail, String recipientName, String otpCode, int ttlMinutes) {
+        sendPurposeOtpEmail(recipientEmail, recipientName, otpCode, ttlMinutes, "EMAIL_VERIFICATION", null);
+    }
+
+    public void sendPurposeOtpEmail(
+            String recipientEmail,
+            String recipientName,
+            String otpCode,
+            int ttlMinutes,
+            String purpose,
+            String contextDetail) {
         if (recipientEmail == null || recipientEmail.isBlank()) {
             throw new IllegalArgumentException("Email người nhận không hợp lệ.");
         }
 
-        String subject = "Xác thực tài khoản HESTORA";
-        String htmlBody = buildOtpEmailHtml(recipientName, otpCode, ttlMinutes);
+        String normalizedPurpose = purpose != null ? purpose.trim().toUpperCase() : "EMAIL_VERIFICATION";
+        String subject = switch (normalizedPurpose) {
+            case "CHANGE_PASSWORD" -> "Mã OTP xác nhận đổi mật khẩu HESTORA";
+            case "PAYMENT" -> "Mã OTP xác nhận thanh toán HESTORA";
+            default -> "Xác thực tài khoản HESTORA";
+        };
+        String htmlBody = buildPurposeOtpEmailHtml(recipientName, otpCode, ttlMinutes, normalizedPurpose, contextDetail);
 
         if (dryRun) {
-            log.info("Dry-run mode active: skipped SMTP dispatch for email verification.");
+            log.info("Dry-run mode active: skipped SMTP dispatch for purpose={}.", normalizedPurpose);
             return;
         }
 
@@ -101,7 +116,7 @@ public class EmailService {
 
         String sender = !fromAddress.isBlank() ? fromAddress : "no-reply@hestora.local";
         sendSmtpHtmlMail(sender, recipientEmail.trim(), subject, htmlBody);
-        log.info("Dispatched verification OTP email via SMTP host={}:{}", host, port);
+        log.info("Dispatched OTP email purpose={} via SMTP host={}:{}", normalizedPurpose, host, port);
     }
 
     protected void sendSmtpHtmlMail(String from, String to, String subject, String htmlBody) {
@@ -227,10 +242,36 @@ public class EmailService {
     }
 
     public String buildOtpEmailHtml(String recipientName, String otpCode, int ttlMinutes) {
+        return buildPurposeOtpEmailHtml(recipientName, otpCode, ttlMinutes, "EMAIL_VERIFICATION", null);
+    }
+
+    public String buildPurposeOtpEmailHtml(
+            String recipientName,
+            String otpCode,
+            int ttlMinutes,
+            String purpose,
+            String contextDetail) {
         String safeName = escapeHtml(recipientName != null && !recipientName.isBlank() ? recipientName : "Quý khách");
         String safeOtp = escapeHtml(otpCode != null ? otpCode.trim() : "");
         String safeBannerUrl = escapeHtml(bannerUrl);
         String digitCells = buildOtpDigitCellsHtml(safeOtp);
+        String normalizedPurpose = purpose != null ? purpose.trim().toUpperCase() : "EMAIL_VERIFICATION";
+
+        String headingText = switch (normalizedPurpose) {
+            case "CHANGE_PASSWORD" -> "XÁC NHẬN ĐỔI MẬT KHẨU";
+            case "PAYMENT" -> "XÁC NHẬN THANH TOÁN HESTORA";
+            default -> "XÁC THỰC TÀI KHOẢN HESTORA";
+        };
+        String actionPhrase = switch (normalizedPurpose) {
+            case "CHANGE_PASSWORD" -> "hoàn tất yêu cầu thay đổi mật khẩu tài khoản tại hệ thống HESTORA";
+            case "PAYMENT" -> {
+                String detail = (contextDetail != null && !contextDetail.isBlank())
+                        ? " cho giao dịch <strong style=\"color:#0f1d38;\">" + escapeHtml(contextDetail.trim()) + "</strong>"
+                        : "";
+                yield "xác nhận thanh toán" + detail + " tại hệ thống HESTORA";
+            }
+            default -> "hoàn tất xác thực tài khoản tại hệ thống HESTORA";
+        };
 
         return """
                 <!DOCTYPE html>
@@ -238,7 +279,7 @@ public class EmailService {
                 <head>
                   <meta charset="UTF-8">
                   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                  <title>Xác thực tài khoản HESTORA</title>
+                  <title>%s</title>
                   <style>
                     @media only screen and (max-width: 520px) {
                       .hestora-card-pad { padding: 20px 16px !important; }
@@ -299,12 +340,12 @@ public class EmailService {
 
                               <!-- 4. Title -->
                               <h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:700;letter-spacing:0.6px;color:#0f1d38;line-height:1.3;text-transform:uppercase;">
-                                XÁC THỰC TÀI KHOẢN HESTORA
+                                %s
                               </h1>
 
                               <!-- 5. Greeting & Concise Instruction -->
                               <p style="margin:0 0 24px;font-size:14.5px;line-height:1.65;color:#475569;max-width:440px;">
-                                Kính chào <strong style="color:#0f1d38;">%s</strong>, vui lòng nhập mã OTP 6 chữ số dưới đây để hoàn tất xác thực tài khoản tại hệ thống HESTORA.
+                                Kính chào <strong style="color:#0f1d38;">%s</strong>, vui lòng nhập mã OTP 6 chữ số dưới đây để %s.
                               </p>
 
                               <!-- 6 & 7. OTP Area (6 Light Boxes + 5-Minute Expiry Pill) -->
@@ -361,7 +402,7 @@ public class EmailService {
                   </table>
                 </body>
                 </html>
-                """.formatted(safeBannerUrl, safeName, digitCells, ttlMinutes);
+                """.formatted(headingText, safeBannerUrl, headingText, safeName, actionPhrase, digitCells, ttlMinutes);
     }
 
     private String buildOtpDigitCellsHtml(String safeOtp) {

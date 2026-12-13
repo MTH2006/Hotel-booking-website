@@ -28,4 +28,24 @@ public interface EmailVerificationOtpRepository extends JpaRepository<EmailVerif
     @Modifying
     @Query("UPDATE EmailVerificationOtp o SET o.used = true WHERE o.userId = :userId AND o.used = false")
     int invalidateAllActiveForUser(@Param("userId") Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM EmailVerificationOtp o WHERE o.userId = :userId AND o.purpose = :purpose AND o.used = false ORDER BY o.createdAt DESC LIMIT 1")
+    Optional<EmailVerificationOtp> findLatestActiveByPurposeForUpdate(
+            @Param("userId") Long userId,
+            @Param("purpose") String purpose);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM EmailVerificationOtp o WHERE o.id = :id")
+    Optional<EmailVerificationOtp> findByIdForUpdate(@Param("id") Long id);
+
+    Optional<EmailVerificationOtp> findTopByUserIdAndPurposeOrderByCreatedAtDesc(Long userId, String purpose);
+
+    Optional<EmailVerificationOtp> findTopByUserIdAndPurposeAndUsedFalseOrderByCreatedAtDesc(Long userId, String purpose);
+
+    long countByUserIdAndPurposeAndCreatedAtAfter(Long userId, String purpose, LocalDateTime since);
+
+    @Modifying
+    @Query("UPDATE EmailVerificationOtp o SET o.used = true WHERE o.userId = :userId AND o.purpose = :purpose AND o.used = false")
+    int invalidateAllActiveForUserAndPurpose(@Param("userId") Long userId, @Param("purpose") String purpose);
 }

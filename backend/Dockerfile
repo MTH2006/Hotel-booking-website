@@ -7,7 +7,9 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine
+RUN apk add --no-cache postgresql16-client
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+RUN mkdir -p /app/db-center-data
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

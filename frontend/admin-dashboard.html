@@ -85,6 +85,11 @@
         </a>
 
         <div class="nav-group-label">HỆ THỐNG &amp; AI</div>
+        <a class="nav-item" data-tab="tabSystemManagement" data-tooltip="System Management" onclick="switchAdminTab('tabSystemManagement', this)">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 11v8c0 1.66 4.03 3 9 3s9-1.34 9-3v-8"/></svg></span>
+          <span class="nav-label">System Management</span>
+          <span class="sys-pulse-dot online" id="sysNavStatusDot" title="Database Status"></span>
+        </a>
         <a class="nav-item" data-tab="tabAIAssistant" data-tooltip="AI &amp; Knowledge Base" onclick="switchAdminTab('tabAIAssistant', this)">
           <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></span>
           <span class="nav-label">AI &amp; Knowledge Base</span>
@@ -807,6 +812,252 @@
           </div>
         </section>
 
+        <!-- ===================================================================
+             TAB 15: SYSTEM MANAGEMENT & DATABASE MONITORING (READ-ONLY)
+             =================================================================== -->
+        <section id="tabSystemManagement" class="admin-tab-view">
+          <div class="sys-toolbar">
+            <div class="sys-toolbar-meta">
+              <span class="badge-green" id="sysOverallBadge"><span class="sys-pulse-dot online" id="sysOverallDot"></span> Đang kiểm tra...</span>
+              <span class="sys-readonly-pill">Giám sát Read-Only · Không SQL Editor</span>
+              <span class="sys-updated-text" id="sysLastUpdated">Cập nhật lần cuối: —</span>
+            </div>
+            <div class="sys-toolbar-actions">
+              <label class="sys-auto-toggle">
+                <input type="checkbox" id="sysAutoRefreshChk" checked onchange="toggleSystemAutoRefresh()">
+                <span>Tự động làm mới (15s)</span>
+              </label>
+              <button type="button" class="header-btn" onclick="loadSystemManagementData(true)">↻ Làm mới ngay</button>
+            </div>
+          </div>
+
+          <!-- Database Overview KPIs -->
+          <div class="stats-grid">
+            <div class="kpi-card">
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+                </span>
+                <span class="kpi-badge badge-green" id="sysDbStatusBadge">ONLINE</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Database Status</span>
+                <div class="kpi-val" id="sysDbStatusText">—</div>
+              </div>
+              <div class="kpi-bottom-row">
+                <div class="kpi-desc" id="sysPgVersionText">PostgreSQL —</div>
+                <span class="badge-blue" id="sysDbEndpointPill">—</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box icon-purple" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                </span>
+                <span class="kpi-badge badge-purple" id="sysTotalTablesBadge">0 bảng</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Tổng Số Bản Ghi</span>
+                <div class="kpi-val accent-pink" id="sysTotalRecords">0</div>
+              </div>
+              <div class="kpi-bottom-row">
+                <div class="kpi-desc" id="sysCacheHitDesc">Cache Hit: —</div>
+                <span class="badge-green" id="sysCommitsPill">0 commits</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box icon-indigo" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </span>
+                <span class="kpi-badge badge-blue" id="sysDbNameBadge">hotel_booking_db</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Dung Lượng Database</span>
+                <div class="kpi-val" id="sysDbSizePretty">0 MB</div>
+              </div>
+              <div class="kpi-bottom-row">
+                <div class="kpi-desc" id="sysDbUptimeDesc">Uptime: —</div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top-row">
+                <span class="kpi-icon-box icon-amber" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </span>
+                <span class="kpi-badge badge-amber" id="sysConnUsageBadge">0%</span>
+              </div>
+              <div>
+                <span class="kpi-sub">Số Kết Nối Hiện Tại</span>
+                <div class="kpi-val" id="sysCurrentConns">0 / 100</div>
+              </div>
+              <div>
+                <div class="kpi-desc" id="sysConnBreakdownDesc" style="margin-bottom:8px;">Active: 0 · Idle: 0</div>
+                <div class="kpi-progress-track">
+                  <div class="kpi-progress-fill" id="sysConnProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Database Distribution & Connection / Latency Charts -->
+          <div class="analytics-grid">
+            <div class="analytics-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Phân Bố Bản Ghi &amp; Dung Lượng Bảng</h3>
+                  <p class="panel-subtitle">Thống kê metadata cấp bảng từ PostgreSQL (chỉ đọc số lượng, không truy cập dữ liệu nhạy cảm).</p>
+                </div>
+                <span class="badge-purple" id="sysTableCountPill">0 bảng</span>
+              </div>
+              <div class="rank-list" id="sysTableBreakdownList">
+                <div style="color:var(--text-muted); font-size:13px; padding:18px 0; text-align:center;">Đang tải thống kê bảng...</div>
+              </div>
+            </div>
+
+            <div class="analytics-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Tải Kết Nối &amp; Thời Gian Phản Hồi</h3>
+                  <p class="panel-subtitle">Theo dõi kết nối PostgreSQL và độ trễ ping Backend – Database theo thời gian thực.</p>
+                </div>
+                <span class="badge-green" id="sysDbPingPill">0 ms</span>
+              </div>
+              <div class="gauge-status-layout">
+                <div class="gauge-box">
+                  <svg class="gauge-svg" viewBox="0 0 210 118" aria-label="Biểu đồ tải kết nối database">
+                    <defs>
+                      <linearGradient id="hestoraSysConnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#22c55e" />
+                        <stop offset="55%" stop-color="#3b82f6" />
+                        <stop offset="100%" stop-color="#ec4899" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M 20 100 A 85 85 0 0 1 190 100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="16" stroke-linecap="round" />
+                    <path id="sysConnGaugeArc" d="M 20 100 A 85 85 0 0 1 190 100" fill="none" stroke="url(#hestoraSysConnGrad)" stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267" style="transition: stroke-dashoffset 0.6s ease;" />
+                  </svg>
+                  <div class="gauge-center-text">
+                    <div class="gauge-pct" id="sysConnGaugePct">0%</div>
+                    <div class="gauge-caption" id="sysConnGaugeSub">0 / 100 kết nối đang mở</div>
+                  </div>
+                </div>
+
+                <div class="status-pills-grid">
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#22c55e;"></span>Active</span><span class="status-mini-val" id="sysTileActive">0</span></div>
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#3b82f6;"></span>Idle</span><span class="status-mini-val" id="sysTileIdle">0</span></div>
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#f59e0b;"></span>Idle in Tx</span><span class="status-mini-val" id="sysTileIdleTx">0</span></div>
+                  <div class="status-mini-tile"><span class="status-mini-label"><span class="status-dot" style="background:#ef4444;"></span>Deadlocks</span><span class="status-mini-val" id="sysTileDeadlocks">0</span></div>
+                </div>
+
+                <div class="sys-latency-chart-wrap">
+                  <div class="sys-latency-chart-head">
+                    <span>Xu hướng thời gian phản hồi (DB Ping ms)</span>
+                    <strong id="sysLatencyRangeLabel">—</strong>
+                  </div>
+                  <svg id="sysLatencySparkSvg" viewBox="0 0 320 52" style="width:100%; height:52px; display:block;" aria-label="Biểu đồ độ trễ phản hồi"></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- System Health Cards -->
+          <div class="sys-health-grid">
+            <div class="sys-health-card">
+              <div class="sys-health-head">
+                <div class="sys-health-title">⚙ Backend API (Spring Boot)</div>
+                <span class="badge-green" id="sysBackendStatusBadge">UP</span>
+              </div>
+              <div class="sys-metric-list">
+                <div class="sys-metric-row"><span class="label">Phiên bản Java</span><span class="val" id="sysJavaVersion">—</span></div>
+                <div class="sys-metric-row"><span class="label">Thời gian hoạt động</span><span class="val" id="sysBackendUptime">—</span></div>
+                <div class="sys-metric-row"><span class="label">JVM Heap Memory</span><span class="val" id="sysBackendMemory">—</span></div>
+                <div class="sys-metric-row"><span class="label">Active Threads</span><span class="val" id="sysBackendThreads">—</span></div>
+              </div>
+            </div>
+
+            <div class="sys-health-card">
+              <div class="sys-health-head">
+                <div class="sys-health-title">🔗 Kết Nối Backend – Database</div>
+                <span class="badge-green" id="sysBackendDbBadge">CONNECTED</span>
+              </div>
+              <div class="sys-metric-list">
+                <div class="sys-metric-row"><span class="label">Thời gian phản hồi DB</span><span class="val" id="sysHealthDbPing">—</span></div>
+                <div class="sys-metric-row"><span class="label">Tổng độ trễ Health API</span><span class="val" id="sysHealthTotalLatency">—</span></div>
+                <div class="sys-metric-row"><span class="label">HikariCP Active / Idle</span><span class="val" id="sysHikariActiveIdle">—</span></div>
+                <div class="sys-metric-row"><span class="label">HikariCP Total / Max</span><span class="val" id="sysHikariTotalMax">—</span></div>
+              </div>
+            </div>
+
+            <div class="sys-health-card">
+              <div class="sys-health-head">
+                <div class="sys-health-title">🐳 Trạng Thái Docker Container</div>
+                <span class="badge-blue" id="sysDockerModeBadge">—</span>
+              </div>
+              <div class="sys-metric-list" id="sysDockerContainersList">
+                <div class="sys-metric-row"><span class="label">Đang kiểm tra container...</span><span class="val">—</span></div>
+              </div>
+              <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;" id="sysDockerNote">
+                PostgreSQL vận hành độc lập trên Docker Volume. Công cụ quản trị SQL (pgAdmin) được tách riêng khỏi Admin Dashboard.
+              </div>
+            </div>
+          </div>
+
+          <!-- Backup Monitoring Panel -->
+          <div class="panel-box">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Giám Sát Sao Lưu (Backup Monitoring)</h3>
+                <p class="panel-subtitle">Theo dõi lịch sử sao lưu PostgreSQL (pg_dump), thời điểm gần nhất, trạng thái và dung lượng.</p>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="header-btn accent" id="sysCreateBackupBtn" onclick="triggerSystemBackup()">＋ Chụp Backup Ngay (pg_dump)</button>
+              </div>
+            </div>
+
+            <div class="sys-backup-summary-grid">
+              <div class="sys-backup-stat">
+                <div class="sub">Thời điểm gần nhất</div>
+                <div class="num" id="sysLatestBackupAt">Chưa có</div>
+              </div>
+              <div class="sys-backup-stat">
+                <div class="sub">Trạng thái gần nhất</div>
+                <div class="num" id="sysLatestBackupStatus">—</div>
+              </div>
+              <div class="sys-backup-stat">
+                <div class="sub">Dung lượng bản gần nhất</div>
+                <div class="num" id="sysLatestBackupSize">0 B</div>
+              </div>
+              <div class="sys-backup-stat">
+                <div class="sub">Tổng lịch sử Backup</div>
+                <div class="num" id="sysBackupTotals">0 (0 Success · 0 Failed)</div>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã Backup</th>
+                    <th>Tên File Snapshot</th>
+                    <th>Thời Điểm Tạo</th>
+                    <th>Thời Lượng</th>
+                    <th>Dung Lượng</th>
+                    <th>Người Thực Hiện</th>
+                    <th>Trạng Thái</th>
+                    <th>Ghi Chú</th>
+                  </tr>
+                </thead>
+                <tbody id="sysBackupsTableBody">
+                  <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">Đang tải lịch sử backup...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -1035,6 +1286,13 @@
 
         // Load all data
         loadAllAdminData();
+
+        // Support direct URL navigation to System Management (?tab=system-management or #system-management)
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedTab = urlParams.get('tab');
+        if (requestedTab === 'system-management' || window.location.hash === '#system-management') {
+          switchAdminTab('tabSystemManagement');
+        }
       } catch (err) {
         console.warn('Auth verification failed:', err);
         localStorage.removeItem('token');
@@ -1243,6 +1501,7 @@
 
       renderServicesTable();
       loadPromotions();
+      loadSystemManagementData(false);
     }
 
     function getBookingStatusMeta(status) {
@@ -2200,11 +2459,374 @@
         'tabCustomers': 'Quản Lý Khách Hàng',
         'tabReviews': 'Quản Lý Đánh Giá',
         'tabPromotions': 'Quản Lý Khuyến Mãi',
+        'tabSystemManagement': 'System Management & Database Monitoring',
         'tabAIAssistant': 'AI & Knowledge Base',
         'tabSettings': 'Cài Đặt Hệ Thống'
       };
       document.getElementById('breadcrumbTitle').innerText = titles[tabId] || 'Quản Trị';
+      if (tabId === 'tabSystemManagement') {
+        loadSystemManagementData(false);
+      }
       closeMobileSidebar();
+    }
+
+    // =========================================================================
+    // SYSTEM MANAGEMENT & DATABASE MONITORING (100% REAL BACKEND APIs)
+    // =========================================================================
+    let sysAutoRefreshTimer = null;
+    const sysLatencyHistory = [];
+
+    function formatIsoDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('vi-VN', { hour12: false });
+    }
+
+    function toggleSystemAutoRefresh() {
+      const enabled = document.getElementById('sysAutoRefreshChk')?.checked;
+      if (sysAutoRefreshTimer) {
+        clearInterval(sysAutoRefreshTimer);
+        sysAutoRefreshTimer = null;
+      }
+      if (enabled) {
+        sysAutoRefreshTimer = setInterval(() => {
+          const panel = document.getElementById('tabSystemManagement');
+          if (panel && panel.classList.contains('active') && getAuthToken()) {
+            loadSystemManagementData(false);
+          }
+        }, 15000);
+      }
+    }
+
+    async function loadSystemManagementData(manualRefresh) {
+      const token = getAuthToken();
+      if (!token) return;
+      const headers = { 'Authorization': `Bearer ${token}` };
+
+      try {
+        const [statusRes, statsRes, healthRes, backupsRes] = await Promise.all([
+          fetch(`${API_BASE}/admin/system/database/status`, { headers }),
+          fetch(`${API_BASE}/admin/system/database/statistics`, { headers }),
+          fetch(`${API_BASE}/admin/system/health`, { headers }),
+          fetch(`${API_BASE}/admin/system/backups`, { headers })
+        ]);
+
+        if (statusRes.status === 401 || statusRes.status === 403) {
+          return;
+        }
+
+        const statusData = statusRes.ok ? await statusRes.json() : { online: false, status: 'OFFLINE' };
+        const statsData = statsRes.ok ? await statsRes.json() : { online: false, totalTables: 0, totalRecords: 0, tableBreakdown: [] };
+        const healthData = healthRes.ok ? await healthRes.json() : { overallStatus: 'DEGRADED' };
+        const backupsData = backupsRes.ok ? await backupsRes.json() : { totalBackups: 0, backups: [] };
+
+        renderSystemDatabaseOverview(statusData, statsData);
+        renderSystemHealthSection(healthData, statusData);
+        renderSystemBackupsSection(backupsData);
+
+        const tsEl = document.getElementById('sysLastUpdated');
+        if (tsEl) {
+          tsEl.textContent = `Cập nhật lúc: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
+        }
+      } catch (err) {
+        console.error('Error loading system management data:', err);
+        if (manualRefresh) {
+          alert('Không thể tải dữ liệu giám sát hệ thống: ' + err.message);
+        }
+      }
+    }
+
+    function renderSystemDatabaseOverview(statusData, statsData) {
+      const online = Boolean(statusData?.online);
+      const navDot = document.getElementById('sysNavStatusDot');
+      if (navDot) {
+        navDot.className = `sys-pulse-dot ${online ? 'online' : 'offline'}`;
+      }
+
+      const overallBadge = document.getElementById('sysOverallBadge');
+      if (overallBadge) {
+        overallBadge.className = online ? 'badge-green' : 'badge-red';
+        overallBadge.innerHTML = `<span class="sys-pulse-dot ${online ? 'online' : 'offline'}"></span> ${online ? 'Hệ thống & PostgreSQL Online' : 'PostgreSQL Offline'}`;
+      }
+
+      const dbBadge = document.getElementById('sysDbStatusBadge');
+      if (dbBadge) {
+        dbBadge.className = `kpi-badge ${online ? 'badge-green' : 'badge-red'}`;
+        dbBadge.textContent = online ? 'ONLINE' : 'OFFLINE';
+      }
+      const dbStatusText = document.getElementById('sysDbStatusText');
+      if (dbStatusText) {
+        dbStatusText.textContent = online ? 'Online' : 'Offline';
+        dbStatusText.style.color = online ? '#4ade80' : '#f87171';
+      }
+
+      const verEl = document.getElementById('sysPgVersionText');
+      if (verEl) verEl.textContent = statusData?.shortVersion || 'PostgreSQL —';
+      const epEl = document.getElementById('sysDbEndpointPill');
+      if (epEl) epEl.textContent = statusData?.endpointMasked || '—';
+
+      const totalTables = Number(statsData?.totalTables || 0);
+      const totalRecords = Number(statsData?.totalRecords || 0);
+      document.getElementById('sysTotalTablesBadge').textContent = `${totalTables} bảng`;
+      document.getElementById('sysTotalRecords').textContent = totalRecords.toLocaleString('vi-VN');
+      document.getElementById('sysCacheHitDesc').textContent = `Cache Hit Ratio: ${statsData?.cacheHitRatio ?? 0}%`;
+      document.getElementById('sysCommitsPill').textContent = `${Number(statsData?.transactionsCommitted || 0).toLocaleString('vi-VN')} commits`;
+
+      document.getElementById('sysDbNameBadge').textContent = statusData?.databaseName || statsData?.databaseName || 'hotel_booking_db';
+      document.getElementById('sysDbSizePretty').textContent = statsData?.databaseSizePretty || '0 B';
+      document.getElementById('sysDbUptimeDesc').textContent = `Uptime: ${statusData?.uptimePretty || '—'}`;
+
+      const curConns = Number(statusData?.currentConnections || 0);
+      const maxConns = Math.max(1, Number(statusData?.maxConnections || 100));
+      const usagePct = Math.min(100, Math.max(0, Number(statusData?.connectionUsagePercent || 0)));
+      document.getElementById('sysConnUsageBadge').textContent = `${usagePct}%`;
+      document.getElementById('sysCurrentConns').textContent = `${curConns} / ${statusData?.maxConnections || 0}`;
+      document.getElementById('sysConnBreakdownDesc').textContent = `Active: ${statusData?.activeConnections || 0} · Idle: ${statusData?.idleConnections || 0}`;
+      document.getElementById('sysConnProgressBar').style.width = `${usagePct}%`;
+
+      // Gauge & Connection Tiles
+      const arc = document.getElementById('sysConnGaugeArc');
+      if (arc) {
+        const totalLen = 267;
+        arc.style.strokeDashoffset = String(totalLen - (totalLen * usagePct) / 100);
+      }
+      document.getElementById('sysConnGaugePct').textContent = `${usagePct}%`;
+      document.getElementById('sysConnGaugeSub').textContent = `${curConns} / ${statusData?.maxConnections || 0} kết nối đang mở`;
+      document.getElementById('sysTileActive').textContent = statusData?.activeConnections ?? 0;
+      document.getElementById('sysTileIdle').textContent = statusData?.idleConnections ?? 0;
+      document.getElementById('sysTileIdleTx').textContent = statusData?.idleInTransactionConnections ?? 0;
+      document.getElementById('sysTileDeadlocks').textContent = statsData?.deadlocks ?? 0;
+
+      // Table Distribution Bar Chart
+      const listEl = document.getElementById('sysTableBreakdownList');
+      document.getElementById('sysTableCountPill').textContent = `${totalTables} bảng`;
+      const tables = Array.isArray(statsData?.tableBreakdown) ? statsData.tableBreakdown : [];
+      if (!tables.length) {
+        listEl.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:24px 0; text-align:center;">Không có dữ liệu bảng (Database có thể đang Offline).</div>';
+      } else {
+        const topTables = tables.slice(0, 10);
+        const maxRows = Math.max(...topTables.map(t => Number(t.rowCount) || 0), 1);
+        const palette = [
+          'linear-gradient(90deg, #ec4899, #f472b6)',
+          'linear-gradient(90deg, #a855f7, #c084fc)',
+          'linear-gradient(90deg, #3b82f6, #60a5fa)',
+          'linear-gradient(90deg, #22c55e, #4ade80)',
+          'linear-gradient(90deg, #f59e0b, #fbbf24)'
+        ];
+        listEl.innerHTML = topTables.map((t, idx) => {
+          const rc = Number(t.rowCount) || 0;
+          const pct = Math.max(rc > 0 ? 4 : 0, Math.round((rc / maxRows) * 100));
+          return `
+            <div class="rank-row">
+              <span class="rank-idx">${String(idx + 1).padStart(2, '0')}</span>
+              <div style="min-width:0;">
+                <div class="rank-name"><code>${escapeHtml(t.tableName)}</code></div>
+                <span class="rank-sub">${escapeHtml(t.totalSizePretty || '0 B')}</span>
+              </div>
+              <div class="rank-bar-track">
+                <div class="rank-bar-fill" style="width:${pct}%; background:${palette[idx % palette.length]};"></div>
+              </div>
+              <span class="rank-pill badge-blue">${rc.toLocaleString('vi-VN')} dòng</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderSystemHealthSection(healthData, statusData) {
+      const backend = healthData?.backend || {};
+      const dbConn = healthData?.databaseConnection || {};
+      const dockerInfo = healthData?.dockerContainer || {};
+
+      const bUp = String(backend.status || 'UP').toUpperCase() === 'UP';
+      const bBadge = document.getElementById('sysBackendStatusBadge');
+      if (bBadge) {
+        bBadge.className = bUp ? 'badge-green' : 'badge-red';
+        bBadge.textContent = backend.status || 'UP';
+      }
+      document.getElementById('sysJavaVersion').textContent = backend.javaVersion ? `Java ${backend.javaVersion}` : '—';
+      document.getElementById('sysBackendUptime').textContent = backend.uptimePretty || '—';
+      document.getElementById('sysBackendMemory').textContent = backend.memoryMaxMb
+        ? `${backend.memoryUsedMb} / ${backend.memoryMaxMb} MB (${backend.memoryUsagePercent}%)`
+        : '—';
+      document.getElementById('sysBackendThreads').textContent = backend.activeThreads != null ? `${backend.activeThreads} threads` : '—';
+
+      const dbConnected = Boolean(dbConn.online);
+      const dbBadge = document.getElementById('sysBackendDbBadge');
+      if (dbBadge) {
+        dbBadge.className = dbConnected ? 'badge-green' : 'badge-red';
+        dbBadge.textContent = dbConn.status || (dbConnected ? 'CONNECTED' : 'DISCONNECTED');
+      }
+      const pingMs = Number(dbConn.responseTimeMs ?? statusData?.responseTimeMs ?? 0);
+      document.getElementById('sysDbPingPill').textContent = `${pingMs} ms`;
+      document.getElementById('sysDbPingPill').className = pingMs < 150 ? 'badge-green' : (pingMs < 500 ? 'badge-amber' : 'badge-red');
+      document.getElementById('sysHealthDbPing').textContent = dbConnected ? `${pingMs} ms` : 'Timeout / Offline';
+      document.getElementById('sysHealthTotalLatency').textContent = `${healthData?.responseTimeMs ?? 0} ms`;
+      document.getElementById('sysHikariActiveIdle').textContent = dbConn.poolActive != null
+        ? `${dbConn.poolActive} active / ${dbConn.poolIdle} idle`
+        : 'N/A';
+      document.getElementById('sysHikariTotalMax').textContent = dbConn.poolMax != null
+        ? `${dbConn.poolTotal ?? '—'} / ${dbConn.poolMax}`
+        : 'N/A';
+
+      // Latency Sparkline History
+      sysLatencyHistory.push(pingMs);
+      if (sysLatencyHistory.length > 16) sysLatencyHistory.shift();
+      renderSystemLatencySparkline();
+
+      // Docker Containers
+      const modeBadge = document.getElementById('sysDockerModeBadge');
+      if (modeBadge) {
+        modeBadge.textContent = dockerInfo.available ? 'Docker CLI Live' : (dockerInfo.checkMode || 'Isolated');
+      }
+      const containers = Array.isArray(dockerInfo.containers) ? dockerInfo.containers : [];
+      const listEl = document.getElementById('sysDockerContainersList');
+      if (!containers.length) {
+        listEl.innerHTML = '<div class="sys-metric-row"><span class="label">Không có dữ liệu container</span><span class="val">—</span></div>';
+      } else {
+        listEl.innerHTML = containers.map(c => {
+          const st = String(c.status || 'unknown').toLowerCase();
+          const ok = st === 'running' || st === 'reachable';
+          const badgeCls = ok ? 'badge-green' : 'badge-red';
+          const healthTxt = c.health && c.health !== 'none' ? ` (${c.health})` : '';
+          return `
+            <div class="sys-metric-row">
+              <span class="label"><code>${escapeHtml(c.name)}</code></span>
+              <span class="${badgeCls}">${escapeHtml(c.status)}${escapeHtml(healthTxt)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+      const noteEl = document.getElementById('sysDockerNote');
+      if (noteEl && dockerInfo.note) {
+        noteEl.textContent = dockerInfo.note;
+      }
+    }
+
+    function renderSystemLatencySparkline() {
+      const svg = document.getElementById('sysLatencySparkSvg');
+      const lbl = document.getElementById('sysLatencyRangeLabel');
+      if (!svg) return;
+      if (!sysLatencyHistory.length) {
+        svg.innerHTML = '';
+        if (lbl) lbl.textContent = '—';
+        return;
+      }
+      const minV = Math.min(...sysLatencyHistory);
+      const maxV = Math.max(...sysLatencyHistory);
+      if (lbl) lbl.textContent = `Min ${minV}ms · Max ${maxV}ms · Hiện tại ${sysLatencyHistory[sysLatencyHistory.length - 1]}ms`;
+
+      const w = 320, h = 52, pad = 6;
+      const scaleMax = Math.max(maxV, 10);
+      const pts = sysLatencyHistory.map((v, i) => {
+        const x = sysLatencyHistory.length === 1
+          ? w / 2
+          : pad + (i / (sysLatencyHistory.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v / scaleMax) * (h - pad * 2));
+        return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      });
+
+      if (pts.length === 1) {
+        const [x, y] = pts[0];
+        svg.innerHTML = `<line x1="8" y1="${y}" x2="312" y2="${y}" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="4" fill="#22c55e"/>`;
+        return;
+      }
+
+      const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+      const areaD = `${lineD} L ${pts[pts.length - 1][0]} ${h} L ${pts[0][0]} ${h} Z`;
+      svg.innerHTML = `
+        <path d="${areaD}" fill="#3b82f6" fill-opacity="0.16"></path>
+        <path d="${lineD}" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#93c5fd"/>`).join('')}
+      `;
+    }
+
+    function renderSystemBackupsSection(backupsData) {
+      const latestAt = backupsData?.latestBackupAt;
+      const latestStatus = String(backupsData?.latestBackupStatus || 'NONE').toUpperCase();
+      const latestSize = backupsData?.latestBackupSizePretty || '0 B';
+      const total = Number(backupsData?.totalBackups || 0);
+      const okCount = Number(backupsData?.successCount || 0);
+      const failCount = Number(backupsData?.failedCount || 0);
+
+      document.getElementById('sysLatestBackupAt').textContent = latestAt ? formatIsoDateTime(latestAt) : 'Chưa có bản backup';
+      const statusEl = document.getElementById('sysLatestBackupStatus');
+      if (latestStatus === 'SUCCESS') {
+        statusEl.innerHTML = '<span class="badge-green">SUCCESS</span>';
+      } else if (latestStatus === 'FAILED') {
+        statusEl.innerHTML = '<span class="badge-red">FAILED</span>';
+      } else {
+        statusEl.innerHTML = '<span class="badge-gray">CHƯA CÓ</span>';
+      }
+      document.getElementById('sysLatestBackupSize').textContent = latestSize;
+      document.getElementById('sysBackupTotals').textContent = `${total} (${okCount} Success · ${failCount} Failed)`;
+
+      const btn = document.getElementById('sysCreateBackupBtn');
+      if (btn) {
+        const available = Boolean(backupsData?.pgDumpAvailable);
+        btn.disabled = !available;
+        btn.title = available ? 'Chụp bản sao lưu logic pg_dump an toàn' : 'pg_dump chưa khả dụng trên máy chủ Backend';
+      }
+
+      const tbody = document.getElementById('sysBackupsTableBody');
+      const backups = Array.isArray(backupsData?.backups) ? backupsData.backups : [];
+      if (!backups.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có lịch sử backup nào được ghi nhận. Nhấn "Chụp Backup Ngay (pg_dump)" để tạo snapshot đầu tiên.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = backups.map(b => {
+        const st = String(b.status || 'UNKNOWN').toUpperCase();
+        const badgeCls = st === 'SUCCESS' ? 'badge-green' : 'badge-red';
+        return `
+          <tr>
+            <td><span class="code-pill">${escapeHtml(b.id || '—')}</span></td>
+            <td><code>${escapeHtml(b.fileName || '—')}</code></td>
+            <td>${escapeHtml(formatIsoDateTime(b.createdAt))}</td>
+            <td>${b.durationMs != null ? `${Number(b.durationMs).toLocaleString('vi-VN')} ms` : '—'}</td>
+            <td><strong>${escapeHtml(b.sizePretty || '0 B')}</strong></td>
+            <td>${escapeHtml(b.createdBy || 'system')}</td>
+            <td><span class="${badgeCls}">${escapeHtml(st)}</span></td>
+            <td><small style="color:var(--text-secondary);">${escapeHtml(b.errorSummary || b.note || '—')}</small></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function triggerSystemBackup() {
+      const note = prompt('Nhập ghi chú cho bản sao lưu snapshot (tùy chọn):', 'Manual monitoring snapshot');
+      if (note === null) return;
+
+      const btn = document.getElementById('sysCreateBackupBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang chạy pg_dump...';
+      }
+      try {
+        const res = await fetch(`${API_BASE}/admin/system/backups`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${getAuthToken()}`
+          },
+          body: JSON.stringify({ note })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || `Lỗi máy chủ (${res.status})`);
+        }
+        await loadSystemManagementData(false);
+        alert(`Đã tạo backup thành công: ${data.fileName} (${data.sizePretty})`);
+      } catch (err) {
+        await loadSystemManagementData(false);
+        alert('Backup thất bại: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '＋ Chụp Backup Ngay (pg_dump)';
+        }
+      }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -2214,6 +2836,7 @@
         }
       } catch (e) {}
       initSidebarTooltips();
+      toggleSystemAutoRefresh();
       document.getElementById('promoForm')?.addEventListener('submit', submitPromoForm);
 
       document.getElementById('adminHotelForm')?.addEventListener('submit', async (e) => {

@@ -1080,19 +1080,16 @@
             <input type="text" id="paymentCardOrAccount" class="form-control" placeholder="9704 1985 2619 1432"
               required>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="paymentHolderName">Tên chủ thẻ</label>
-              <input type="text" id="paymentHolderName" class="form-control" placeholder="NGUYEN VAN A" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="paymentOtpMock">Mã OTP xác nhận</label>
-              <input type="text" id="paymentOtpMock" class="form-control" placeholder="123456" value="123456" required>
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="paymentHolderName">Tên chủ thẻ</label>
+            <input type="text" id="paymentHolderName" class="form-control" placeholder="NGUYEN VAN A" required>
           </div>
+          <p style="font-size:0.82rem; color:var(--text-secondary); margin:0 0 14px; line-height:1.5;">
+            Khi nhấn xác nhận, hệ thống sẽ gửi mã OTP 6 chữ số về email tài khoản của bạn để bảo mật giao dịch.
+          </p>
           <button type="submit" class="btn-pill btn-primary" id="btnConfirmOnlinePayment"
             style="width:100%; padding:12px;">
-            Xác nhận thanh toán ngay
+            Gửi mã OTP &amp; Tiếp tục thanh toán
           </button>
         </form>
       </div>
@@ -1263,7 +1260,13 @@
 
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
+
+
+  <!-- Application Logic -->
+  <script src="js/main.js?v=20261213-otp-v2"></script>
+=======
   <script src="js/main.js?v=20261115-promotions-v1"></script>
+
   <script src="js/promotions.js"></script>
   <!-- React & AI Chatbot Widget -->
   <div id="hestora-ai-chatbot-root"></div>

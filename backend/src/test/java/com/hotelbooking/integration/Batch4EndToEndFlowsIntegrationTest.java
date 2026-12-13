@@ -9,11 +9,14 @@ import com.hotelbooking.model.User;
 import com.hotelbooking.repository.*;
 import com.hotelbooking.security.AuthTokenService;
 import com.hotelbooking.security.PasswordService;
+import com.hotelbooking.service.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,6 +27,10 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,6 +52,7 @@ class Batch4EndToEndFlowsIntegrationTest {
     @Autowired private SupportRequestRepository supportRequestRepository;
     @Autowired private PasswordService passwordService;
     @Autowired private AuthTokenService tokenService;
+    @SpyBean private EmailService emailService;
 
     private User customer;
     private User staff;
@@ -126,16 +134,47 @@ class Batch4EndToEndFlowsIntegrationTest {
         String bookingId = objectMapper.readTree(bookRes.getResponse().getContentAsString())
                 .get("booking").get("bookingId").asText();
 
-        // 3. Process online payment (FR-39)
-        MvcResult payRes = mockMvc.perform(post("/api/payments/process")
+        // 3. Request PAYMENT OTP & process online payment (FR-39)
+        String payIdemKey = "e2e-pay-" + System.nanoTime();
+        MvcResult payOtpReq = mockMvc.perform(post("/api/payments/request-otp")
                         .header("Authorization", tokenCustomer)
-                        .header("Idempotency-Key", "e2e-pay-" + System.nanoTime())
+                        .header("Idempotency-Key", payIdemKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "bookingId", bookingId,
                                 "paymentMethod", "VNPAY",
                                 "amount", 5400000L,
                                 "cardOrBankInfo", "9704198526191432"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.purpose").value("PAYMENT"))
+                .andReturn();
+        String payVerToken = objectMapper.readTree(payOtpReq.getResponse().getContentAsString()).get("verificationToken").asText();
+
+        ArgumentCaptor<String> payOtpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService, atLeastOnce()).sendPurposeOtpEmail(eq("e2e_c@test.vn"), eq("E2E Customer"), payOtpCaptor.capture(), eq(5), eq("PAYMENT"), anyString());
+        String payOtp = payOtpCaptor.getValue();
+
+        MvcResult payOtpVerify = mockMvc.perform(post("/api/auth/verify-email-otp")
+                        .header("Authorization", tokenCustomer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "verificationToken", payVerToken,
+                                "otp", payOtp))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.otpGrantToken").isNotEmpty())
+                .andReturn();
+        String otpGrantToken = objectMapper.readTree(payOtpVerify.getResponse().getContentAsString()).get("otpGrantToken").asText();
+
+        MvcResult payRes = mockMvc.perform(post("/api/payments/process")
+                        .header("Authorization", tokenCustomer)
+                        .header("Idempotency-Key", payIdemKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "bookingId", bookingId,
+                                "paymentMethod", "VNPAY",
+                                "amount", 5400000L,
+                                "cardOrBankInfo", "9704198526191432",
+                                "otpGrantToken", otpGrantToken))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.payment.status").value("SUCCESS"))
                 .andReturn();

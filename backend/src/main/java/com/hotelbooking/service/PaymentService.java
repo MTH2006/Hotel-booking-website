@@ -367,6 +367,14 @@ public class PaymentService {
         return paymentRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    public Optional<Payment> findExistingByIdempotencyKey(String idempotencyKey, String bookingId) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return Optional.empty();
+        }
+        return paymentRepository.findByIdempotencyKey(idempotencyKey.trim())
+                .filter(p -> bookingId == null || bookingId.trim().equals(p.getBookingId()));
+    }
+
     // FR-42: Tra cuu thanh toan theo don dat phong
     public List<Payment> getPaymentsByBookingId(String bookingId) {
 

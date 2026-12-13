@@ -42,14 +42,19 @@ CREATE TABLE email_verification_otps (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     otp_hash VARCHAR(128) NOT NULL,
+    purpose VARCHAR(40) NOT NULL DEFAULT 'EMAIL_VERIFICATION',
+    reference_id VARCHAR(120),
+    payload_data TEXT,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     attempt_count INTEGER NOT NULL DEFAULT 0,
     max_attempts INTEGER NOT NULL DEFAULT 5,
     used BOOLEAN NOT NULL DEFAULT FALSE,
     verified_at TIMESTAMP WITH TIME ZONE,
+    consumed_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_email_otp_user_active ON email_verification_otps(user_id, used, created_at DESC);
+CREATE INDEX idx_email_otp_user_purpose_active ON email_verification_otps(user_id, purpose, used, created_at DESC);
 
 -- Bảng Password Reset Tokens [FR-4, FR-5]
 CREATE TABLE password_reset_tokens (
