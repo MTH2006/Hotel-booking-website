@@ -625,4 +625,29 @@ public class BookingService {
         }
         return bookingRepository.searchStaffBookings(keyword, hotelId, status, fromDate, toDate);
     }
+    private void validateTransition(
+        String currentStatus, String newStatus) {
+
+    if (currentStatus == null || newStatus == null) {
+        return;
+    }
+
+    if (Booking.BookingStatus.COMPLETED.equals(currentStatus)
+            && !Booking.BookingStatus.COMPLETED.equals(newStatus)) {
+        throw new IllegalStateException(
+                "Đơn đã hoàn tất không thể chuyển sang trạng thái khác.");
+    }
+
+    if (Booking.BookingStatus.CANCELLED.equals(currentStatus)
+            && !Booking.BookingStatus.CANCELLED.equals(newStatus)) {
+        throw new IllegalStateException(
+                "Đơn đã hủy không thể khôi phục trực tiếp.");
+    }
+
+    if (Booking.BookingStatus.CHECKED_IN.equals(currentStatus)
+            && Booking.BookingStatus.PENDING.equals(newStatus)) {
+        throw new IllegalStateException(
+                "Đơn đã nhận phòng không thể quay về PENDING.");
+    }
+}
 }

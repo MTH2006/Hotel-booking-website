@@ -97,6 +97,16 @@ public class EmailVerificationService {
     }
 
     @Transactional
+    public void sendPasswordResetOtp(User user, String otp, int ttlMinutes) {
+    emailService.sendPurposeOtpEmail(
+            user.getEmail(),
+            user.getName(),
+            otp,
+            ttlMinutes,
+            "RESET_PASSWORD",
+            null
+    );
+}
     public ChallengeIssueResult issueAndSendOtp(User user, String clientIp) {
         LocalDateTime now = LocalDateTime.now();
         enforceSendRateLimits(user.getId(), PURPOSE_EMAIL_VERIFICATION, clientIp, now);

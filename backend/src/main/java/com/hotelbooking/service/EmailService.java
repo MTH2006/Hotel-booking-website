@@ -100,6 +100,7 @@ public class EmailService {
         String normalizedPurpose = purpose != null ? purpose.trim().toUpperCase() : "EMAIL_VERIFICATION";
         String subject = switch (normalizedPurpose) {
             case "CHANGE_PASSWORD" -> "Mã OTP xác nhận đổi mật khẩu HESTORA";
+            case "RESET_PASSWORD" -> "Mã OTP đặt lại mật khẩu HESTORA";
             case "PAYMENT" -> "Mã OTP xác nhận thanh toán HESTORA";
             default -> "Xác thực tài khoản HESTORA";
         };
@@ -259,11 +260,13 @@ public class EmailService {
 
         String headingText = switch (normalizedPurpose) {
             case "CHANGE_PASSWORD" -> "XÁC NHẬN ĐỔI MẬT KHẨU";
+            case "RESET_PASSWORD" -> "ĐẶT LẠI MẬT KHẨU";
             case "PAYMENT" -> "XÁC NHẬN THANH TOÁN HESTORA";
             default -> "XÁC THỰC TÀI KHOẢN HESTORA";
         };
         String actionPhrase = switch (normalizedPurpose) {
             case "CHANGE_PASSWORD" -> "hoàn tất yêu cầu thay đổi mật khẩu tài khoản tại hệ thống HESTORA";
+            case "RESET_PASSWORD" -> "xác nhận yêu cầu đặt lại mật khẩu tài khoản HESTORA";
             case "PAYMENT" -> {
                 String detail = (contextDetail != null && !contextDetail.isBlank())
                         ? " cho giao dịch <strong style=\"color:#0f1d38;\">" + escapeHtml(contextDetail.trim()) + "</strong>"

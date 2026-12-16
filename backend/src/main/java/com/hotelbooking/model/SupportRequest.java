@@ -11,6 +11,8 @@ public class SupportRequest {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(name = "customer_user_id")
+    private Long customerUserId;
 
     // FR-94: Thong tin khach hang gui yeu cau ho tro
     @Column(name = "customer_name", nullable = false, length = 150)
@@ -42,7 +44,13 @@ public class SupportRequest {
         this.createdAt = LocalDateTime.now();
         this.status = "PENDING";
     }
+    public Long getCustomerUserId() {
+    return customerUserId;
+}
 
+public void setCustomerUserId(Long customerUserId) {
+    this.customerUserId = customerUserId;
+}
     public Long getId() {
         return id;
     }

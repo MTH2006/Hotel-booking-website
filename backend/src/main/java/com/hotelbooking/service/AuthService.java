@@ -333,8 +333,19 @@ public class AuthService {
                 sha256Hex(rawOtp),
                 LocalDateTime.now().plusMinutes(RESET_TOKEN_TTL_MINUTES));
         resetTokenRepository.save(resetToken);
-        log.info("FR-4: Issued 15-minute password reset token for userId={} (email delivery pending SMTP config)",
-                user.getId());
+
+if (emailVerificationService == null) {
+    throw new IllegalStateException("Dịch vụ gửi OTP chưa sẵn sàng.");
+}
+
+emailVerificationService.sendPasswordResetOtp(
+        user,
+        rawOtp,
+        (int) RESET_TOKEN_TTL_MINUTES
+);
+
+log.info("FR-4: Password reset OTP sent for userId={}",
+        user.getId());
     }
 
     // FR-5: Xác thực OTP/Token và đặt lại mật khẩu mới

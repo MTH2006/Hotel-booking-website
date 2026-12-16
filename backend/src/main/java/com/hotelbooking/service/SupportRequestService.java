@@ -3,10 +3,17 @@ package com.hotelbooking.service;
 
 import com.hotelbooking.model.SupportRequest;
 import com.hotelbooking.repository.SupportRequestRepository;
+import com.hotelbooking.model.CustomerNotification;
+import com.hotelbooking.repository.CustomerNotificationRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Sort;
 
+import java.util.Map;
 import java.util.List;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
@@ -19,14 +26,34 @@ public class SupportRequestService {
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
+    private final CustomerNotificationRepository notificationRepository;
+    private final CustomerNotificationRealtimeService realtimeService;
+
     public SupportRequestService(
-            SupportRequestRepository supportRequestRepository) {
-        this.supportRequestRepository = supportRequestRepository;
-    }
+        SupportRequestRepository supportRequestRepository) {
+            this(supportRequestRepository, null, null);
+}
+
+@Autowired
+public SupportRequestService(
+        SupportRequestRepository supportRequestRepository,
+        CustomerNotificationRepository notificationRepository,
+        CustomerNotificationRealtimeService realtimeService) {
+
+    this.supportRequestRepository = supportRequestRepository;
+    this.notificationRepository = notificationRepository;
+    this.realtimeService = realtimeService;
+}
 
     // FR-94: Tiep nhan yeu cau ho tro cua khach hang
     @Transactional
-    public SupportRequest createSupportRequest(SupportRequest request) {
+public SupportRequest createSupportRequest(SupportRequest request) {
+    return createSupportRequest(request, null);
+}
+
+@Transactional
+public SupportRequest createSupportRequest(
+        SupportRequest request, Long customerUserId) {
 
         if (request == null) {
             throw new IllegalArgumentException(
@@ -73,6 +100,7 @@ public class SupportRequestService {
         SupportRequest newRequest = new SupportRequest();
 
         newRequest.setCustomerName(customerName);
+        newRequest.setCustomerUserId(customerUserId);
         newRequest.setCustomerEmail(customerEmail);
         newRequest.setSubject(subject);
         newRequest.setMessage(message);
@@ -137,14 +165,56 @@ public class SupportRequestService {
         throw new IllegalStateException(
                 "Yeu cau khong o trang thai cho xu ly.");
     }
-    
+    private void notifyCustomerSupportResolved(SupportRequest request) {
+
+    if (request.getCustomerUserId() == null) {
+        return;
+    }
+
+    CustomerNotification notification = new CustomerNotification();
+
+    notification.setBookingId("SUPPORT-" + request.getId());
+    notification.setUserId(request.getCustomerUserId());
+    notification.setRecipientEmail(request.getCustomerEmail());
+    notification.setType("SUPPORT_RESOLVED");
+
+   notification.setTitle(
+        "Yêu cầu hỗ trợ #" + request.getId()
+                + "đã được giải quyết"
+);
+
+notification.setMessage(
+        "Chủ đề: " + request.getSubject() + "\n\n"
+        + "Phản hồi từ nhân viên HESTORA:\n"
+        + request.getResponseMessage()
+);
+
+    notification.setRead(false);
+
+    CustomerNotification saved =
+            notificationRepository.save(notification);
+
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        realtimeService.pushToUser(
+                                request.getCustomerUserId(),
+                                Map.of("title", saved.getTitle())
+                        );
+                    }
+                }
+        );
+    }
+}
     @Transactional
     public SupportRequest resolveSupportRequest(
             Long requestId, String responseMessage) {
 
         if (requestId == null || requestId <= 0) {
             throw new IllegalArgumentException(
-                    "Ma yeu cau ho tro khong hop le."
+                    "Mã yêu cầu hỗ trợ không hợp lệ."
             );
         }
 
@@ -152,7 +222,7 @@ public class SupportRequestService {
 
         if (response.isBlank() || response.length() > 5000) {
             throw new IllegalArgumentException(
-                    "Noi dung phan hoi phai co tu 1 den 5000 ky tu."
+                    "Nội dung phản hồi phải có từ 1 - 5000 ký tự."
             );
         }
 
@@ -164,25 +234,30 @@ public class SupportRequestService {
                         LocalDateTime.now()
                 );
 
-        if (updated == 1) {
-            return supportRequestRepository
-                    .findById(requestId)
-                    .orElseThrow(() ->
-                            new IllegalStateException(
-                                    "Khong the tai lai yeu cau."
-                            ));
-        }
+       if (updated == 1) {
+
+    SupportRequest resolved = supportRequestRepository
+            .findById(requestId)
+            .orElseThrow(() ->
+                    new IllegalStateException(
+                            "Không thể tải lại yêu cầu hỗ trợ."
+                    ));
+
+    notifyCustomerSupportResolved(resolved);
+
+    return resolved;
+}
 
         if (supportRequestRepository
                 .findById(requestId).isEmpty()) {
 
             throw new IllegalArgumentException(
-                    "Khong tim thay yeu cau ho tro."
+                    "Không tìm thấy yêu cầu hỗ trợ."
             );
         }
 
         throw new IllegalStateException(
-                "Chi duoc giai quyet yeu cau dang xu ly."
+                "Chỉ được giải quyết yêu cầu đang được xử lý."
         );
     }
 }
