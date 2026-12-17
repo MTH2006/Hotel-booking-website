@@ -1597,35 +1597,253 @@
       });
     });
 
-    list.querySelectorAll('.btn-delete-cancelled-booking').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.id;
-        if (!confirm(`Xóa đơn đã hủy [${id}] khỏi lịch sử tài khoản?`)) return;
-        const res = await HotelAPI.hideCancelledBooking(id);
-        if (res.success) { showToast(`Đã xóa đơn [${id}].`); renderMyBookingsList(); }
-        else showToast(res.message || 'Không thể xóa đơn.', 'error');
-      });
-    });
+      list.querySelectorAll('.btn-delete-cancelled-booking').forEach(btn => {
+          btn.addEventListener('click', async () => {
+              if (btn.disabled) return;
+              btn.disabled = true;
 
-    list.querySelectorAll('.btn-cancel-booking').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.id;
-        const email = btn.dataset.email;
-        const reason = prompt(`Hủy đơn [${id}] - Nhập lý do hủy:`, 'Thay đổi kế hoạch du lịch');
-        if (reason !== null && reason.trim()) {
-          btn.disabled = true;
-          const res = await HotelAPI.cancelBooking(id, reason.trim(), email);
-          if (res.success) {
-            showToast(`Đã hủy thành công đơn [${id}]`);
-            refreshNotificationBadge();
-            renderMyBookingsList();
-          } else {
-            showToast(res.message || 'Không thể hủy đơn.', 'error');
-            btn.disabled = false;
-          }
-        }
+              const id = btn.dataset.id;
+              const dialog = document.createElement('dialog');
+
+              dialog.className = 'modal-card';
+              dialog.setAttribute('aria-labelledby', 'deleteBookingTitle');
+
+              dialog.style.cssText = `
+      width: min(460px, 92vw);
+      margin: auto;
+      padding: 0;
+      background: #ffffff;
+      color: #292d29;
+      border: 1px solid #e2e8e0;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    `;
+
+              dialog.innerHTML = `
+      <div class="modal-head">
+        <h3 class="modal-title" id="deleteBookingTitle">
+          Xóa đơn khỏi lịch sử
+        </h3>
+      </div>
+
+      <div class="modal-body">
+        <p style="color:#475569; line-height:1.6;">
+          Bạn có chắc chắn muốn xóa đơn đặt phòng
+          đã hủy khỏi lịch sử tài khoản?
+        </p>
+
+        <div style="background:#f4f7f2;
+                    padding:14px;
+                    border-radius:10px;
+                    margin:16px 0;">
+          Mã đặt phòng:
+          <strong id="deleteBookingCode"></strong>
+        </div>
+
+        <div style="background:#fff7ed;
+                    border:1px solid #fed7aa;
+                    color:#9a3412;
+                    padding:12px;
+                    border-radius:10px;
+                    font-size:0.85rem;
+                    line-height:1.6;">
+          Thao tác này chỉ ẩn đơn khỏi lịch sử
+          tài khoản của bạn, không xóa dữ liệu
+          đặt phòng trong hệ thống.
+        </div>
+
+        <form method="dialog"
+              style="display:flex;
+                     justify-content:flex-end;
+                     gap:10px;
+                     margin-top:24px;
+                     flex-wrap:wrap;">
+
+          <button type="submit"
+                  value="back"
+                  class="btn-pill btn-ghost">
+            Quay lại
+          </button>
+
+          <button type="submit"
+                  value="confirm"
+                  class="btn-pill btn-primary"
+                  style="background:#b91c1c;color:#ffffff;">
+            Xác nhận xóa
+          </button>
+
+        </form>
+      </div>
+    `;
+
+              document.body.appendChild(dialog);
+              dialog.querySelector('#deleteBookingCode').textContent = id;
+
+              try {
+                  await new Promise(resolve => {
+                      dialog.addEventListener('close', resolve, { once: true });
+                      dialog.showModal();
+                  });
+
+                  if (dialog.returnValue !== 'confirm') return;
+
+                  dialog.remove();
+
+                  const res = await HotelAPI.hideCancelledBooking(id);
+
+                  if (res.success) {
+                      showToast(
+                          `Đã xóa đơn ${id} khỏi lịch sử đặt phòng.`,
+                          'success'
+                      );
+
+                      await renderMyBookingsList();
+                  } else {
+                      showToast(
+                          `Không thể xóa đơn ${id}: ${res.message || 'Vui lòng thử lại.'}`,
+                          'error'
+                      );
+                  }
+              } catch {
+                  showToast(
+                      `Không thể xử lý yêu cầu xóa đơn ${id}.`,
+                      'error'
+                  );
+              } finally {
+                  dialog.remove();
+                  btn.disabled = false;
+              }
+          });
       });
-    });
+
+      list.querySelectorAll('.btn-cancel-booking').forEach(btn => {
+          btn.addEventListener('click', async () => {
+              const id = btn.dataset.id;
+              const email = btn.dataset.email;
+
+              const dialog = document.createElement('dialog');
+
+              dialog.className = 'modal-card';
+              dialog.setAttribute('aria-labelledby', 'cancelDialogTitle');
+              dialog.style.cssText = `
+          width: min(480px, 92vw);
+          margin: auto;
+          padding: 0;
+          background: #ffffff;
+          color: #292d29;
+          border: 1px solid #e2e8e0;
+          border-radius: 18px;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        `;
+
+              dialog.innerHTML = `
+          <div class="modal-head">
+            <h3 class="modal-title" id="cancelDialogTitle">
+              Xác nhận hủy đặt phòng
+            </h3>
+          </div>
+
+          <div class="modal-body">
+            <p style="color:#647067; margin-bottom:12px;">
+              Bạn có chắc chắn muốn hủy đơn đặt phòng này?
+            </p>
+
+            <div style="background:#f4f7f2; padding:14px;
+                        border-radius:10px; margin-bottom:18px;">
+              Mã đặt phòng:
+              <strong id="cancelBookingCode"></strong>
+            </div>
+
+            <form method="dialog">
+              <div class="form-group">
+                <label class="form-label" for="cancelReason">
+                  Lý do hủy phòng *
+                </label>
+
+                <textarea id="cancelReason"
+                  class="form-control"
+                  rows="3"
+                  required
+                  style="resize:vertical;"
+                  placeholder="Nhập lý do hủy phòng..."></textarea>
+              </div>
+
+              <p style="font-size:0.82rem; color:#647067;
+                        margin:12px 0 20px;">
+                Chính sách hủy phòng và hoàn tiền sẽ được
+                áp dụng theo điều kiện của đơn đặt phòng.
+              </p>
+
+              <div style="display:flex; gap:10px;
+                          justify-content:flex-end;">
+                <button type="submit"
+                  value="back"
+                  formnovalidate
+                  class="btn-pill btn-ghost">
+                  Quay lại
+                </button>
+
+                <button type="submit"
+                  value="confirm"
+                  class="btn-pill btn-primary"
+                  style="background:#b91c1c; color:#fff;">
+                  Xác nhận hủy phòng
+                </button>
+              </div>
+            </form>
+          </div>
+        `;
+
+              document.body.appendChild(dialog);
+
+              dialog.querySelector('#cancelBookingCode').textContent = id;
+
+              const reasonInput = dialog.querySelector('#cancelReason');
+
+              reasonInput.addEventListener('input', () => {
+                  reasonInput.setCustomValidity(
+                      reasonInput.value.trim() ? '' : 'Vui lòng nhập lý do hủy phòng.'
+                  );
+              });
+
+              await new Promise(resolve => {
+                  dialog.addEventListener('close', resolve, { once: true });
+                  dialog.showModal();
+              });
+
+              const confirmed = dialog.returnValue === 'confirm';
+              const reason = reasonInput.value.trim();
+
+              dialog.remove();
+
+              if (!confirmed || !reason) return;
+
+              btn.disabled = true;
+
+              try {
+                  const res = await HotelAPI.cancelBooking(id, reason, email);
+
+                  if (res.success) {
+                      showToast(
+                          `Đơn đặt phòng ${id} đã được hủy thành công.`,
+                          'success'
+                      );
+
+                      refreshNotificationBadge();
+                      await renderMyBookingsList();
+                  } else {
+                      showToast(
+                          `Hủy phòng ${id} thất bại: ${res.message || 'Vui lòng thử lại.'}`,
+                          'error'
+                      );
+                  }
+              } catch {
+                  showToast('Không thể kết nối máy chủ khi hủy phòng.', 'error');
+              } finally {
+                  btn.disabled = false;
+              }
+          });
+      });
   }
 
   function initModifyBookingModal() {
@@ -1689,7 +1907,7 @@
     }
 
     content.innerHTML = `
-      <div style="background:#1e1b18; border:1px dashed var(--accent-gold); border-radius:12px; padding:22px; color:var(--text-primary);">
+      <div style="background:linear-gradient(135deg,#fffdf8,#f7f2e8); border:1px solid #dccfb8; border-radius:12px; padding:22px; color:#292d29;">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(212,163,115,0.3); padding-bottom:14px; margin-bottom:16px;">
           <div>
             <div style="font-family:var(--font-serif); font-size:1.4rem; font-weight:700; color:var(--accent-light);">HESTORA</div>
@@ -1708,7 +1926,7 @@
           <div><span style="color:var(--text-muted); font-size:0.72rem; display:block;">THANH TOÁN</span><div>${escapeHtml(v.paymentMethod)} · <strong>${escapeHtml(v.paymentStatus || 'UNPAID')}</strong></div></div>
           <div><span style="color:var(--text-muted); font-size:0.72rem; display:block;">CHI TIẾT CHI PHÍ</span><div>Dịch vụ: ${formatVND(v.addonsFee || 0)} · Giảm: -${formatVND(v.discountAmount || 0)}</div><div style="font-size:1.2rem; font-weight:700; color:var(--accent-light);">${formatVND(v.totalPrice)}</div></div>
         </div>
-        <div style="background:rgba(0,0,0,0.25); border-radius:8px; padding:10px; font-size:0.78rem; color:var(--text-muted);">${escapeHtml(v.terms || '')}</div>
+        <div style="background:#eee8da; border-radius:8px; padding:12px; font-size:0.78rem; color:#57534e;">${escapeHtml(v.terms || '')}</div>
       </div>
     `;
   }
@@ -1909,41 +2127,67 @@
       const res = await HotelAPI.submitSupport(payload);
       if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Gửi yêu cầu ngay'; }
 
-      if (res.success || res.id || res.requestId) {
-        modal?.classList.remove('active');
-        form.reset();
-        showToast(res.message || 'Yêu cầu hỗ trợ của bạn đã được gửi thành công!');
-      } else {
-        showToast(res.message || 'Gửi yêu cầu thất bại.', 'error');
-      }
+        if(res.success || res.id || res.requestId) {
+            modal?.classList.remove('active');
+            form.reset();
+
+            showToast(
+                'Gửi yêu cầu hỗ trợ thành công! Nhân viên lễ tân sẽ tiếp nhận và phản hồi yêu cầu của bạn.',
+                'success'
+            );
+        } else {
+            showToast(
+                'Không thể gửi yêu cầu hỗ trợ. Vui lòng thử lại.',
+                'error'
+            );
+        }
     });
   }
 
-  async function loadDynamicFaqs() {
-    const pane = document.getElementById('paneSupportFAQ');
-    if (!pane) return;
-    const faqs = await HotelAPI.getFaqs();
-    if (!faqs.length) return; // keep existing HTML items if DB empty
-    pane.innerHTML = faqs.map((f, idx) => `
-      <div class="faq-accordion-item ${idx === 0 ? 'open' : ''}">
-        <button type="button" class="faq-question-btn">
-          <span>${idx + 1}. ${escapeHtml(f.question)}</span>
-          <span style="font-size:16px;">▾</span>
-        </button>
-        <div class="faq-answer-panel" style="display:${idx === 0 ? 'block' : 'none'};">
-          ${escapeHtml(f.answer)}
-        </div>
-      </div>
-    `).join('');
-    pane.querySelectorAll('.faq-question-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const item = btn.closest('.faq-accordion-item');
-        const panel = item?.querySelector('.faq-answer-panel');
-        const isOpen = item?.classList.toggle('open');
-        if (panel) panel.style.display = isOpen ? 'block' : 'none';
-      });
-    });
-  }
+    async function loadDynamicFaqs() {
+        const pane = document.getElementById('paneSupportFAQ');
+        if (!pane) return;
+
+        const faqs = await HotelAPI.getFaqs();
+
+        if (Array.isArray(faqs) && faqs.length > 0) {
+            pane.innerHTML = faqs.map((f, idx) => `
+            <div class="faq-accordion-item ${idx === 0 ? 'open' : ''}">
+                <button type="button" class="faq-question-btn">
+                    <span>${idx + 1}. ${escapeHtml(f.question)}</span>
+                    <span style="font-size:16px;">&#9662;</span>
+                </button>
+
+                <div class="faq-answer-panel"
+                     style="display:${idx === 0 ? 'block' : 'none'};">
+                    ${escapeHtml(f.answer)}
+                </div>
+            </div>
+        `).join('');
+        }
+
+        pane.onclick = function (event) {
+            const btn = event.target.closest('.faq-question-btn');
+            if (!btn) return;
+
+            const item = btn.closest('.faq-accordion-item');
+            if (!item) return;
+
+            const panel = item.querySelector('.faq-answer-panel');
+            const isOpen = item.classList.toggle('open');
+
+            if (panel) {
+                panel.style.display = isOpen ? 'block' : 'none';
+            }
+
+            btn.setAttribute('aria-expanded', String(isOpen));
+
+            const arrow = btn.lastElementChild;
+            if (arrow) {
+                arrow.textContent = isOpen ? '\u25B4' : '\u25BE';
+            }
+        };
+    }
 
   function openSupportModal() {
     const modal = document.getElementById('supportModal');

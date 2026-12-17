@@ -392,4 +392,4 @@ class Batch4ConcurrencyAndReviewIntegrationTest {
                 .andExpect(status().isNoContent());
         createdHotelIds.remove(crudHotelId);
     }
-
+}

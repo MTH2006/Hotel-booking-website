@@ -391,3 +391,7 @@ ALTER TABLE email_verification_otps ADD COLUMN IF NOT EXISTS consumed_at TIMESTA
 CREATE INDEX IF NOT EXISTS idx_email_otp_user_purpose_active
     ON email_verification_otps(user_id, purpose, used, created_at DESC);
 
+-- FR-95: Lien ket yeu cau ho tro voi tai khoan khach hang
+ALTER TABLE support_requests
+ADD COLUMN IF NOT EXISTS customer_user_id BIGINT
+REFERENCES users(id) ON DELETE SET NULL;

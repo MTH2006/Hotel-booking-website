@@ -210,6 +210,7 @@ CREATE TABLE payments (
 -- Bảng Support Requests (Yêu cầu hỗ trợ khách hàng) [FR-94-95]
 CREATE TABLE support_requests (
     id BIGSERIAL PRIMARY KEY,
+    customer_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     customer_name VARCHAR(150) NOT NULL,
     customer_email VARCHAR(255) NOT NULL,
     subject VARCHAR(200) NOT NULL,

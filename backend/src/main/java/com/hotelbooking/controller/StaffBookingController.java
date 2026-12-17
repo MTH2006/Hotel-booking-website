@@ -5,11 +5,14 @@ import com.hotelbooking.model.Payment;
 import com.hotelbooking.model.User;
 import com.hotelbooking.security.AccessControlService;
 import com.hotelbooking.service.BookingService;
+import com.hotelbooking.service.PaymentService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;\nimport java.time.LocalDate;
+import java.util.List;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
@@ -176,9 +179,13 @@ public class StaffBookingController {
         try {
             Booking b = updateBookingStatus(id, Booking.BookingStatus.COMPLETED, "Khách hàng đã làm thủ tục trả phòng.");
             return ResponseEntity.ok(Map.of("status", "success", "message", "Check-out thành công!", "booking", b));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+        } catch (IllegalStateException e) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(Map.of("message", e.getMessage()));
+} catch (Exception e) {
+    return ResponseEntity.badRequest()
+            .body(Map.of("message", e.getMessage()));
+}
     }
 
     // FR-40: Nhân viên xác nhận thu tiền thanh toán tại quầy khách sạn

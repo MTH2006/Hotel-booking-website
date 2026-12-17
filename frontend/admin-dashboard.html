@@ -2213,26 +2213,152 @@
           <td><strong>${escapeHtml(f.question)}</strong></td>
           <td>${escapeHtml(f.answer)}</td>
           <td style="white-space:nowrap;">
-            <button class="btn-sm-action btn-action-delete" onclick="deleteFaq(${f.id})">Xóa</button>
+            <button class="btn-sm-action btn-action-edit"
+        onclick="openAddFaqModal(${f.id})">
+    Sửa
+</button>
+
+<button class="btn-sm-action btn-action-delete"
+        onclick="deleteFaq(${f.id})">
+    Xóa
+</button>
           </td>
         </tr>
       `).join('');
     }
 
-    async function openAddFaqModal() {
-      const question = prompt('Nhập câu hỏi thường gặp:');
-      if (!question) return;
-      const answer = prompt('Nhập câu trả lời:');
-      if (!answer) return;
-      const category = prompt('Danh mục (BOOKING, PAYMENT, ACCOUNT, GENERAL):', 'GENERAL') || 'GENERAL';
-      const res = await fetch(`${API_BASE}/faqs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthToken()}` },
-        body: JSON.stringify({ question, answer, category })
-      });
-      if (res.ok) await loadAllAdminData();
-      else alert('Không thể thêm FAQ.');
-    }
+      function openAddFaqModal(id = null) {
+          const faq = id === null
+              ? null
+              : allFaqs.find(f => Number(f.id) === Number(id));
+
+          if (id !== null && !faq) return;
+
+          const dialog = document.createElement('dialog');
+
+          dialog.style.cssText = `
+        width: min(580px, 90vw);
+        padding: 28px;
+        border: 1px solid #39364d;
+        border-radius: 18px;
+        background: #1b1d2e;
+        color: #ffffff;
+        box-shadow: 0 20px 60px #0008;
+    `;
+
+          dialog.innerHTML = `
+        <form>
+            <h2 style="margin:0 0 8px;">
+                ${faq ? 'Chỉnh sửa FAQ' : 'Thêm câu hỏi thường gặp'}
+            </h2>
+
+            <p style="color:#9ca3af;margin-bottom:24px;">
+                Quản lý nội dung hỗ trợ khách hàng HESTORA
+            </p>
+
+            <label>Câu hỏi *</label>
+
+            <textarea id="faqQuestion"
+                required maxlength="500" rows="3"
+                placeholder="Nhập câu hỏi thường gặp..."
+                style="width:100%;padding:12px;margin:8px 0 20px;
+                border:1px solid #41445a;border-radius:10px;
+                background:#111320;color:white;
+                box-sizing:border-box;resize:vertical;"
+            ></textarea>
+
+            <label>Câu trả lời *</label>
+
+            <textarea id="faqAnswer"
+                required maxlength="10000" rows="5"
+                placeholder="Nhập nội dung câu trả lời..."
+                style="width:100%;padding:12px;margin:8px 0 20px;
+                border:1px solid #41445a;border-radius:10px;
+                background:#111320;color:white;
+                box-sizing:border-box;resize:vertical;"
+            ></textarea>
+
+            <p id="faqError" style="color:#f87171;"></p>
+
+            <div style="display:flex;justify-content:flex-end;gap:12px;">
+                <button type="button" id="faqCancel"
+                    class="header-btn">
+                    Hủy bỏ
+                </button>
+
+                <button type="submit" id="faqSave"
+                    class="header-btn accent">
+                    ${faq ? 'Lưu thay đổi' : 'Thêm câu hỏi'}
+                </button>
+            </div>
+        </form>
+    `;
+
+          document.body.appendChild(dialog);
+
+          const questionInput = dialog.querySelector('#faqQuestion');
+          const answerInput = dialog.querySelector('#faqAnswer');
+          const error = dialog.querySelector('#faqError');
+          const saveButton = dialog.querySelector('#faqSave');
+
+          questionInput.value = faq?.question || '';
+          answerInput.value = faq?.answer || '';
+
+          dialog.querySelector('#faqCancel').onclick = () => {
+              dialog.close();
+          };
+
+          dialog.addEventListener('close', () => {
+              dialog.remove();
+          }, { once: true });
+
+          dialog.querySelector('form').onsubmit = async (event) => {
+              event.preventDefault();
+
+              const question = questionInput.value.trim();
+              const answer = answerInput.value.trim();
+
+              if (!question || !answer) {
+                  error.textContent = 'Vui lòng nhập đầy đủ thông tin.';
+                  return;
+              }
+
+              saveButton.disabled = true;
+              error.textContent = '';
+
+              try {
+                  const url = faq
+                      ? `${API_BASE}/faqs/${faq.id}`
+                      : `${API_BASE}/faqs`;
+
+                  const res = await fetch(url, {
+                      method: faq ? 'PUT' : 'POST',
+                      headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${getAuthToken()}`
+                      },
+                      body: JSON.stringify({ question, answer })
+                  });
+
+                  if (!res.ok) {
+                      const data = await res.json().catch(() => ({}));
+                      error.textContent = data.message
+                          || 'Không thể lưu câu hỏi FAQ.';
+                      return;
+                  }
+
+                  dialog.close();
+                  await loadAllAdminData();
+
+              } catch {
+                  error.textContent = 'Không thể kết nối đến máy chủ.';
+              } finally {
+                  saveButton.disabled = false;
+              }
+          };
+
+          dialog.showModal();
+      }
 
     async function deleteFaq(id) {
       if (!confirm('Xóa câu hỏi FAQ này?')) return;

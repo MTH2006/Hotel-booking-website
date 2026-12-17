@@ -1290,11 +1290,68 @@
           <td>${s.responseMessage ? `<span>${escapeHtml(s.responseMessage)}</span>` : '<small>Chưa phản hồi</small>'}</td>
           <td><span class="status-pill ${s.status === 'RESOLVED' ? 'pill-resolved' : (s.status === 'IN_PROGRESS' ? 'pill-in-progress' : 'pill-pending')}">${escapeHtml(s.status)}</span></td>
           <td>
+  <div class="action-stack">
+    ${s.status === 'PENDING' ? `
+      <button type="button"
+        class="btn-sm-action btn-confirm"
+        onclick="acceptSupportRequest(${s.id}, this)">
+        Tiếp nhận
+      </button>
+    ` : ''}
+
+    ${s.status === 'IN_PROGRESS' ? `
+      <button type="button"
+        class="btn-sm-action btn-navy-sm"
+        onclick="openSupportResolveModal(${s.id})">
+        Phản hồi
+      </button>
+    ` : ''}
+
+    ${s.status === 'RESOLVED' ? `
+      <small style="color:#15803d;">
+        Đã hoàn thành
+      </small>
+    ` : ''}
+  </div>
 
           </td>
         </tr>
       `).join('');
-    }
+      }
+      async function acceptSupportRequest(id, btn) {
+          if (btn?.disabled) return;
+          if (btn) btn.disabled = true;
+
+          try {
+              const res = await fetch(
+                  `${API_BASE}/support/requests/${id}/accept`,
+                  {
+                      method: 'PUT',
+                      headers: {
+                          'Authorization': `Bearer ${getAuthToken()}`
+                      }
+                  }
+              );
+
+              if (res.ok) {
+                  showStaffToast(`Đã tiếp nhận yêu cầu hỗ trợ #${id} thành công.`);
+              } else if (res.status === 409) {
+                  showStaffToast('Yêu cầu này đã được tiếp nhận.');
+              } else if (res.status === 401) {
+                  showStaffToast('Phiên đăng nhập đã hết hạn.');
+              } else if (res.status === 403) {
+                  showStaffToast('Bạn không có quyền tiếp nhận yêu cầu.');
+              } else {
+                  showStaffToast('Không thể tiếp nhận yêu cầu hỗ trợ.');
+              }
+
+              await loadAllStaffData();
+          } catch {
+              showStaffToast('Không thể kết nối đến máy chủ.');
+          } finally {
+              if (btn) btn.disabled = false;
+          }
+      }
 
     function openSupportResolveModal(id) {
       const item = allSupportRequests.find(s => Number(s.id) === Number(id));
@@ -1597,33 +1654,56 @@
             <p style="margin:4px 0; font-size:13.5px; color:var(--text-primary);">${escapeHtml(n.content)}</p>
             <small style="color:var(--text-muted);">Ghi nhận bởi ${escapeHtml(n.authorName)} &middot; ${escapeHtml(String(n.createdAt || '').replace('T', ' ').slice(0, 16))}</small>
           </div>
-          <div style="margin-top:16px;">
-            ${match.status === 'CONFIRMED' ? `<button class="btn-sm-action btn-checkin" style="padding:9px 20px; font-size:14px;" onclick="quickCheckIn('${match.bookingId}')">✓ Tiến hành Check-in ngay</button>` : '<span>Đơn chưa ở trạng thái được phép check-in.</span>'}
-          </div>
+          <div class="action-stack">
+            ${!n.handedOver ? `<button type="button" class="btn-sm-action btn-confirm" onclick="ackShiftNote(${n.id})">Xác nhận nhận ca</button>` : ''}
+            <button type="button" class="btn-sm-action btn-cancel" onclick="deleteShiftNote(${n.id})">Xóa</button>
+        </div>
         </div>
       `).join('');
     }
 
-    function filterBookings() {
-      const kw = document.getElementById('bookingSearchInput').value.trim().toLowerCase();
-      const st = document.getElementById('bookingStatusSelect').value;
-      const from = document.getElementById('bookingFromDate').value;
-      const to = document.getElementById('bookingToDate').value;
+        async function saveShiftNote() {
+            const content = document.getElementById('shiftNoteArea').value.trim();
+            const shiftName = document.getElementById('shiftNameSelect').value;
+            const priority = document.getElementById('shiftPrioritySelect').value;
 
-      const filtered = allBookings.filter(b => {
-        const haystack = [b.bookingId, b.guestName, b.guestPhone, b.guestEmail, b.hotelName]
-          .filter(Boolean).join(' ').toLowerCase();
-        const matchKw = !kw || haystack.includes(kw);
-        const matchSt = !st || b.status === st;
-        const matchFrom = !from || (b.checkIn && b.checkIn >= from);
-        const matchTo = !to || (b.checkIn && b.checkIn <= to);
-        return matchKw && matchSt && matchFrom && matchTo;
-      });
-      if (res.ok) {
-        showStaffToast('Đã xác nhận nhận bàn giao ca.');
-        await loadShiftNotes();
-      }
-    }
+            if (!content) {
+                showStaffToast('Vui lòng nhập nội dung ghi chú ca làm.');
+                return;
+            }
+
+            const res = await fetch(`${API_BASE}/staff/shift-notes`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${getAuthToken()}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ shiftName, priority, content })
+            });
+
+            if (res.ok) {
+                document.getElementById('shiftNoteArea').value = '';
+                showStaffToast('Đã lưu nhật ký bàn giao ca lên hệ thống!');
+                await loadShiftNotes();
+            } else {
+                const d = await res.json().catch(() => ({}));
+                showStaffToast(d.message || 'Không thể lưu ghi chú ca làm.');
+            }
+        }
+
+        async function ackShiftNote(id) {
+            const res = await fetch(`${API_BASE}/staff/shift-notes/${id}/handover`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${getAuthToken()}`
+                }
+            });
+
+            if (res.ok) {
+                showStaffToast('Đã xác nhận nhận bàn giao ca.');
+                await loadShiftNotes();
+            }
+        }
 
     async function deleteShiftNote(id) {
       if (!confirm('Xóa ghi chú ca làm này?')) return;
